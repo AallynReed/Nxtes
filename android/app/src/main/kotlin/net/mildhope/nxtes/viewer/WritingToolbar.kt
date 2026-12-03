@@ -125,6 +125,7 @@ fun WritingToolbar(
     onAddTable: () -> Unit = {},
     recordButton: @Composable () -> Unit = {},
     onExport: () -> Unit = {},
+    onScratch: () -> Unit = {},
 ) {
     var settingsFor by remember { mutableStateOf<Int?>(null) }
     var eraserSettings by remember { mutableStateOf(false) }
@@ -247,6 +248,7 @@ fun WritingToolbar(
                 }
                 Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     BarButton(painterResource(R.drawable.ic_share), stringResource(R.string.export), onClick = onExport)
+                    BarButton(painterResource(R.drawable.ic_scratch), stringResource(R.string.scratch_pad), onClick = onScratch)
                     recordButton()
                     BarButton(painterResource(R.drawable.ic_undo), stringResource(R.string.undo), enabled = canUndo && !view.readOnly, onClick = onUndo)
                     BarButton(painterResource(R.drawable.ic_redo), stringResource(R.string.redo), enabled = canRedo && !view.readOnly, onClick = onRedo)

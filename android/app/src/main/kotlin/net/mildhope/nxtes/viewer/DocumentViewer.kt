@@ -209,6 +209,7 @@ fun DocumentViewer(
     var navigatorOpen by rememberSaveable { mutableStateOf(false) }
     var goToPage by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
+    var scratchOpen by rememberSaveable { mutableStateOf(false) }
     var toText by remember { mutableStateOf<List<InkStroke>?>(null) }
 
     /** Runs a page change, saving this document's ink first and reloading it after if it changed. */
@@ -451,6 +452,7 @@ fun DocumentViewer(
                 onAddImage = ::addImage,
                 onAddTable = { addingTable = true },
                 onExport = { exporting = true },
+                onScratch = { scratchOpen = !scratchOpen },
                 recordButton = {
                     RecordButton(
                         doc = doc,
@@ -582,6 +584,7 @@ fun DocumentViewer(
                 )
                 RecordingPill(recorder, Modifier.align(Alignment.TopStart).padding(12.dp))
                 DictationPill(dictation, Modifier.align(Alignment.TopStart).padding(12.dp))
+                if (scratchOpen) ScratchPad(doc.id, tools, resources) { scratchOpen = false }
                 if (player.loaded?.first == doc.id) {
                     PlaybackBar(player, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 56.dp))
                 }
