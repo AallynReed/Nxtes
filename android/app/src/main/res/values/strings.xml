@@ -543,6 +543,9 @@
     <string name="table_columns">Columns</string>
     <string name="table_header">Colored header row</string>
     <string name="table_insert">Insert</string>
+    <string name="notes_from_file">Make notes in this style…</string>
+    <string name="notes_created">Created “%1$s”</string>
+    <string name="smooth_ink">Smooth strokes</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>

@@ -279,6 +279,11 @@ fun WritingToolbar(
                                 onClick = tools::toggleTwoFingerScroll,
                             )
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.smooth_ink)) },
+                                trailingIcon = { Checkbox(checked = tools.smoothInk, onCheckedChange = null) },
+                                onClick = tools::toggleSmoothInk,
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.show_annotations)) },
                                 trailingIcon = { Checkbox(checked = !tools.annotationsHidden, onCheckedChange = null) },
                                 onClick = tools::toggleAnnotations,

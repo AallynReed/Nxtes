@@ -90,6 +90,7 @@ import androidx.core.graphics.withTranslation
 import net.mildhope.nxtes.data.PageContent
 import net.mildhope.nxtes.data.Pen
 import net.mildhope.nxtes.data.InkStroke
+import net.mildhope.nxtes.ink.smoothed
 import net.mildhope.nxtes.data.MarkKind
 import net.mildhope.nxtes.data.TextMark
 import net.mildhope.nxtes.edit.snapHighlight
@@ -1079,6 +1080,7 @@ private fun InkLayer(
                 val origin = layout.origin(index)
                 val started = now - stroke.inputs.getDurationMillis()
                 val finished = StrokeGeometry.fromFinished(stroke, origin.x, origin.y, started).let { if (darkPages) it.recolored(pen.color) else it }
+                    .let { if (tools.smoothInk && it.pen != Pen.HIGHLIGHTER) it.smoothed() else it }
                 val page = pages[index]
                 if (finished.pen != Pen.HIGHLIGHTER) {
                     ink.add(page.id, finished)

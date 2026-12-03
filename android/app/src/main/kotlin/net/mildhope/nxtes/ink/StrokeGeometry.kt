@@ -85,3 +85,38 @@ object StrokeGeometry {
         else -> InputTool.UNKNOWN
     }
 }
+
+/**
+ * The stroke with each point pulled towards its neighbours (weights 1-2-3-2-1), twice, so the
+ * hand's wobble evens out; the ends stay put and short strokes such as dots are left alone.
+ */
+fun InkStroke.smoothed(): InkStroke {
+    if (pointCount < SMOOTH_MIN_POINTS) return this
+    var sx = x
+    var sy = y
+    repeat(2) {
+        sx = smoothChannel(sx)
+        sy = smoothChannel(sy)
+    }
+    return InkStroke(id, pen, color, size, tool, noiseSeed, created, sx, sy, t, pressure, tilt, orientation)
+}
+
+private val SMOOTH_WEIGHTS = floatArrayOf(1f, 2f, 3f, 2f, 1f)
+private const val SMOOTH_MIN_POINTS = 6
+
+internal fun smoothChannel(v: FloatArray): FloatArray {
+    val n = v.size
+    val out = v.copyOf()
+    for (i in 1 until n - 1) {
+        var sum = 0f
+        var weight = 0f
+        for (k in -2..2) {
+            val j = i + k
+            if (j < 0 || j >= n) continue
+            sum += v[j] * SMOOTH_WEIGHTS[k + 2]
+            weight += SMOOTH_WEIGHTS[k + 2]
+        }
+        out[i] = sum / weight
+    }
+    return out
+}
