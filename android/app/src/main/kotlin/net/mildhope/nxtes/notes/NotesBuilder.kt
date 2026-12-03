@@ -83,6 +83,7 @@ class NotesLayout(
     private val extras: List<InkStroke>
     private val body: TextBox
     private val accent: Int
+    private val muted: Int
     private val termMark: InkStroke?
     private val warnMark: InkStroke?
     private val step: Float
@@ -126,6 +127,7 @@ class NotesLayout(
         val single = plain.copy(lineSpacing = 1f)
         body = single.copy(lineSpacing = step / measure.lineHeight(single), align = TextAlignment.JUSTIFIED)
         accent = termMark?.color?.let(::darken) ?: plain.color
+        muted = (plain.color and 0xFFFFFF) or (MUTED_ALPHA shl 24)
         top = 72f
         val margin = slots.firstOrNull()?.left?.coerceIn(SIDE, width / 4) ?: SIDE
         columns = when (background?.pattern) {
@@ -138,6 +140,7 @@ class NotesLayout(
     private val pages = mutableListOf<MutableList<Any>>()
     private var pendingHeading: Triple<MutableList<Any>, List<Any>, () -> Unit>? = null
     private var column = 0
+    private var lastGroup: String? = null
     private var cursor = 0f
 
     private val left get() = columns[column].first
@@ -229,6 +232,15 @@ class NotesLayout(
     }
 
     private fun place(block: NotesBlock) {
+        if (block.type == "heading" || block.type == "subheading") lastGroup = null
+        val group = when (block.type) {
+            "term", "bullet", "table", "formula" -> block.type
+            "warning" -> "warning${blockCount++}"
+            "heading", "subheading" -> null
+            else -> "text"
+        }
+        if (group != null && lastGroup != null && group != lastGroup && cursor > top) cursor += step
+        if (group != null) lastGroup = group
         when (block.type) {
             "heading" -> return heading(block.text)
             "subheading" -> return subheading(block.text)
@@ -236,18 +248,32 @@ class NotesLayout(
                 val term = block.term.orEmpty()
                 val box = text(body, if (term.isEmpty()) block.text else "$term – ${block.text}")
                 if (term.isNotEmpty()) mark(termMark, box, 0f, min(measure.offset(box, term.length), box.width))
-                block.example?.let { text(body, "ex: $it", indent = EXAMPLE_INDENT) }
+                block.example?.let { text(body.copy(color = muted), "ex: $it", indent = EXAMPLE_INDENT) }
             }
             "bullet" -> text(body, "• ${block.text}", indent = BULLET_INDENT)
-            "warning" -> {
-                val box = text(body, "Atenção: ${block.text}")
-                mark(warnMark, box, 0f, measure.offset(box, "Atenção:".length))
-            }
+            "warning" -> callout(block.text)
             "formula" -> text(body.copy(bold = true, color = accent, align = TextAlignment.CENTER), block.text)
             "table" -> table(block.rows)
             else -> text(body, block.text)
         }
         pendingHeading = null
+    }
+
+    private var blockCount = 0
+
+    /** A tinted box around a warning, with the text kept off its edges. */
+    private fun callout(value: String) {
+        val box = text(body, "Atenção: $value", indent = CALLOUT_PAD * 2)
+        val color = warnMark?.color ?: accent
+        val x0 = box.x - CALLOUT_PAD * 2
+        val x1 = right
+        val y0 = box.y - CALLOUT_PAD
+        val y1 = box.y + box.height + CALLOUT_PAD
+        page.add(page.indexOf(box), Shape(
+            newId(), ShapeKind.RECTANGLE, floatArrayOf(x0, x1, x1, x0), floatArrayOf(y0, y0, y1, y1),
+            (color and 0xFFFFFF) or (CALLOUT_EDGE shl 24), 1f, (color and 0xFFFFFF) or (CALLOUT_FILL shl 24),
+        ))
+        mark(warnMark, box, 0f, measure.offset(box, "Atenção:".length))
     }
 
     private fun subheading(value: String) {
@@ -391,6 +417,10 @@ class NotesLayout(
         const val WORD_SLACK = 4f
         const val MIN_TABLE_SHRINK = 0.7f
         const val ACCENT_SHADE = 0.55f
+        const val MUTED_ALPHA = 0x99
+        const val CALLOUT_PAD = 4f
+        const val CALLOUT_EDGE = 0xAA
+        const val CALLOUT_FILL = 0x26
         const val INK = 0xFF1C1B1F.toInt()
     }
 }
