@@ -151,7 +151,7 @@ class PagePainter {
             canvas.drawRect(table.x, table.y, right, table.top(1), fill)
         }
         line.color = table.color
-        line.strokeWidth = Table.LINE_WIDTH
+        line.strokeWidth = table.line
         line.pathEffect = null
         for (r in 1 until table.rows) table.top(r).let { canvas.drawLine(table.x, it, right, it, line) }
         for (c in 1 until table.columns) table.left(c).let { canvas.drawLine(it, table.y, it, bottom, line) }

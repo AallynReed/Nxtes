@@ -65,6 +65,9 @@ object PageCodec {
         @ProtoNumber(6) @ProtoType(ProtoIntegerType.FIXED) val color: Int,
         @ProtoNumber(7) @ProtoType(ProtoIntegerType.FIXED) val fill: Int = 0,
         @ProtoNumber(8) val size: Float = Table.DEFAULT_SIZE,
+        @ProtoNumber(9) val font: String = "",
+        @ProtoNumber(10) @ProtoType(ProtoIntegerType.FIXED) val textColor: Int = Table.TEXT_COLOR,
+        @ProtoNumber(11) val line: Float = Table.LINE_WIDTH,
     )
 
     @Serializable
@@ -193,7 +196,7 @@ object PageCodec {
                 o.cropLeft, o.cropTop, o.cropRight, o.cropBottom, o.outline, o.sticker,
             ),
         )
-        is Table -> WireObject(o.id, table = WireTable(o.x, o.y, o.widths, o.heights, o.cells, o.color, o.fill, o.size))
+        is Table -> WireObject(o.id, table = WireTable(o.x, o.y, o.widths, o.heights, o.cells, o.color, o.fill, o.size, o.font, o.textColor, o.line))
     }
 
     /** Objects of a kind this version doesn't know are dropped. */
@@ -217,7 +220,7 @@ object PageCodec {
         w.table?.let { t ->
             if (t.widths.isEmpty() || t.heights.isEmpty()) return null
             val count = t.widths.size * t.heights.size
-            return Table(w.id, t.x, t.y, t.widths, t.heights, List(count) { t.cells.getOrElse(it) { "" } }, t.color, t.fill, t.size)
+            return Table(w.id, t.x, t.y, t.widths, t.heights, List(count) { t.cells.getOrElse(it) { "" } }, t.color, t.fill, t.size, t.font.ifEmpty { "sans-serif" }, t.textColor, t.line)
         }
         return null
     }

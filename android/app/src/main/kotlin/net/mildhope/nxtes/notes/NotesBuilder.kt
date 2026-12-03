@@ -8,6 +8,7 @@ import net.mildhope.nxtes.data.Pattern
 import net.mildhope.nxtes.data.Pen
 import net.mildhope.nxtes.data.Shape
 import net.mildhope.nxtes.data.ShapeKind
+import net.mildhope.nxtes.data.Table
 import net.mildhope.nxtes.data.TextAlignment
 import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.edit.TableBuilder
@@ -155,7 +156,7 @@ class NotesLayout(
         return pages.map { items ->
             PageContent(
                 strokes = items.filterIsInstance<InkStroke>(),
-                objects = items.filterIsInstance<Shape>() + items.filterIsInstance<TextBox>(),
+                objects = items.filterIsInstance<Table>() + items.filterIsInstance<Shape>() + items.filterIsInstance<TextBox>(),
             )
         }
     }
@@ -344,21 +345,16 @@ class NotesLayout(
         pendingHeading = null
         var y = segTop
         val seg = mutableListOf<Float>()
+        val segCells = mutableListOf<String>()
         fun addRow(r: Int) {
-            var x = left
-            for (c in 0 until cols) {
-                val text = cell(r, c)
-                if (text.isNotEmpty()) {
-                    val s = styleOf(r)
-                    val w = widths[c] - CELL_PAD * 2
-                    page.add(s.copy(id = newId(), text = text, x = x + CELL_PAD, y = y + (heights[r] - textHeights[r]) / 2, width = w, height = measure.height(s, text, w), rotation = 0f, background = 0))
-                }
-                x += widths[c]
-            }
+            for (c in 0 until cols) segCells += cell(r, c)
             seg += heights[r]
             y += heights[r]
         }
-        fun flush() = page.addAll(0, TableBuilder.grid(left, segTop, widths.toList(), seg.toList(), body.color, fill, newId))
+        fun flush() {
+            page.add(0, Table(newId(), left, segTop, widths.toList(), seg.toList(), segCells.toList(), body.color, fill, style.size, style.font, style.color, TableBuilder.LINE_WIDTH / 2))
+            segCells.clear()
+        }
         if (hasHeader) addRow(0)
         for (r in (if (hasHeader) 1 else 0) until rows.size) {
             if (seg.size > (if (hasHeader) 1 else 0) && !fits(heights[r], y)) {

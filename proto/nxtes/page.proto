@@ -70,6 +70,9 @@ message Table {
   fixed32 color = 6;
   fixed32 fill = 7;
   float size = 8;  // text size in points
+  string font = 9;
+  fixed32 text_color = 10;
+  float line = 11;  // rule width in points
 }
 
 enum ShapeKind {

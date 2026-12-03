@@ -208,6 +208,9 @@ data class Table(
     val color: Int,
     val fill: Int = 0,
     val size: Float = DEFAULT_SIZE,
+    val font: String = "sans-serif",
+    val textColor: Int = TEXT_COLOR,
+    val line: Float = LINE_WIDTH,
 ) : PageObject {
     val rows get() = heights.size
     val columns get() = widths.size
@@ -238,8 +241,9 @@ data class Table(
         y = top(row) + PAD,
         width = (widths[column] - 2 * PAD).coerceAtLeast(1f),
         height = (heights[row] - 2 * PAD).coerceAtLeast(1f),
+        font = font,
         size = size,
-        color = TEXT_COLOR,
+        color = textColor,
         bold = row == 0 && fill != 0,
     )
 
@@ -290,7 +294,7 @@ data class Table(
 
     companion object {
         const val DEFAULT_SIZE = 11f
-        const val PAD = 5f
+        const val PAD = 4f
         const val LINE_WIDTH = 1.5f
         const val TEXT_COLOR = 0xFF2B2420.toInt()
     }

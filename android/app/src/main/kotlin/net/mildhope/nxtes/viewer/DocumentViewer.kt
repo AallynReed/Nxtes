@@ -157,7 +157,7 @@ fun DocumentViewer(
     }
     val ink = remember(doc.id) {
         PageSession(
-            load = { pageId -> app.library.readPage(doc.id, pageId) },
+            load = { pageId -> net.mildhope.nxtes.edit.TableJoiner.join(app.library.readPage(doc.id, pageId)) },
             save = { pages -> app.library.writePages(doc.id, pages) },
             scope = app.scope,
         )
