@@ -1,6 +1,12 @@
 package net.mildhope.nxtes.edit
 
 import androidx.compose.foundation.background
+import net.mildhope.nxtes.library.runLibraryAction
+import net.mildhope.nxtes.data.FontFile
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -104,6 +110,7 @@ fun TextEditor(
     onChange: (TextBox) -> Unit,
     onDone: () -> Unit,
     onAddFont: () -> Unit,
+    onPickFont: (blob: String) -> Unit,
 ) {
     val index = mapper.indexOf(edit.pageId).takeIf { it >= 0 } ?: return
     val box = edit.box
@@ -146,7 +153,7 @@ fun TextEditor(
     AnchoredMenu(anchor, gap = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
             TextButton(onClick = onDone) { Text(stringResource(R.string.done)) }
-            FontMenu(box, onChange, onAddFont)
+            FontMenu(box, onChange, onAddFont, onPickFont)
             SizeStepper(box.size) { onChange(box.copy(size = it)) }
             ColorDot(Color(box.color), stringResource(R.string.text_color), allowNone = false) { onChange(box.copy(color = it)) }
             StyleToggle("B", box.bold, FontWeight.Bold, null) { onChange(box.copy(bold = !box.bold)) }
@@ -163,10 +170,11 @@ fun TextEditor(
 }
 
 @Composable
-private fun FontMenu(box: TextBox, onChange: (TextBox) -> Unit, onAddFont: () -> Unit) {
+private fun FontMenu(box: TextBox, onChange: (TextBox) -> Unit, onAddFont: () -> Unit, onPickFont: (String) -> Unit) {
     val app = LocalContext.current.nxtes
     val fonts by app.library.fonts.collectAsState()
     var open by remember { mutableStateOf(false) }
+    var doomed by remember { mutableStateOf<FontFile?>(null) }
     val name = SYSTEM_FONTS.firstOrNull { it.first == box.font }?.let { stringResource(it.second) }
         ?: fonts.firstOrNull { PageContent.FONT_BLOB + it.blob == box.font }?.name
         ?: stringResource(R.string.embedded_font)
@@ -184,11 +192,19 @@ private fun FontMenu(box: TextBox, onChange: (TextBox) -> Unit, onAddFont: () ->
             }
             if (fonts.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             fonts.forEach { font ->
+                val family = remember(font.blob) {
+                    runCatching { FontFamily(android.graphics.Typeface.createFromFile(app.library.fontFile(font.blob))) }.getOrNull()
+                }
                 DropdownMenuItem(
-                    text = { Text(font.name) },
+                    text = { Text(font.name, fontFamily = family) },
+                    trailingIcon = {
+                        IconButton(onClick = { doomed = font }) {
+                            Icon(Icons.Default.Delete, stringResource(R.string.delete_font), tint = MaterialTheme.colorScheme.error)
+                        }
+                    },
                     onClick = {
                         open = false
-                        onChange(box.copy(font = PageContent.FONT_BLOB + font.blob))
+                        onPickFont(font.blob)
                     },
                 )
             }
@@ -202,6 +218,22 @@ private fun FontMenu(box: TextBox, onChange: (TextBox) -> Unit, onAddFont: () ->
                 },
             )
         }
+    }
+    doomed?.let { font ->
+        val scope = rememberCoroutineScope()
+        val context = LocalContext.current
+        AlertDialog(
+            onDismissRequest = { doomed = null },
+            title = { Text(stringResource(R.string.delete_font_title, font.name)) },
+            text = { Text(stringResource(R.string.delete_font_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    doomed = null
+                    scope.launch { runLibraryAction(context) { deleteFont(font.blob) } }
+                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { doomed = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 

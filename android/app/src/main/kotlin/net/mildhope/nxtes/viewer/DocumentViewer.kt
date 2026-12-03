@@ -514,6 +514,13 @@ fun DocumentViewer(
                                 onChange = selection::updateText,
                                 onDone = { selection.commitText(ink, resources)?.let { tools.updateTextStyle(it.style) } },
                                 onAddFont = { fontPicker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")) },
+                                onPickFont = { blob ->
+                                    scope.launch {
+                                        val key = runLibraryAction(context) { useFont(doc.id, blob) }
+                                        val current = selection.text
+                                        if (key != null && current != null) selection.updateText(current.box.copy(font = key))
+                                    }
+                                },
                             )
                         }
                     },

@@ -79,7 +79,7 @@ class NxtesApplication : Application() {
         pdf = PdfEngine(this)
         library = LibraryStore(File(filesDir, "library"), pdf::pageSizes)
         backgrounds = PageBackgrounds(pdf, library::blobFile)
-        assets = PageAssets(library::blobFile)
+        assets = PageAssets(library::blobFile, library::documentFont)
         thumbnails = Thumbnails(File(cacheDir, "thumbnails"), backgrounds, library, assets, lazy { PagePainter() })
         recorder = AudioRecorder(this, library, scope)
         searchIndex = SearchIndex(this)

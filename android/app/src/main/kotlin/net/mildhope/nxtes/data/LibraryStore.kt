@@ -264,6 +264,13 @@ class LibraryStore(
         return PageContent.FONT_BLOB + blob
     }
 
+    /** A document's copy of a font, copied in from the added fonts if the document lacks it. */
+    fun documentFont(documentId: String, blob: String): File {
+        val file = blobFile(documentId, blob)
+        if (!file.exists() && fontFile(blob).exists()) runCatching { useFont(documentId, blob) }
+        return file
+    }
+
     private fun writeFonts(fonts: List<FontFile>) {
         writeAtomically(fontsFile, json.encodeToString(fonts))
         _fonts.value = fonts

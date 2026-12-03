@@ -19,7 +19,10 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 
 /** Decoded pictures and loaded fonts, keyed by blob hash so documents share them. */
-class PageAssets(private val blobFile: (documentId: String, sha256: String) -> File) {
+class PageAssets(
+    private val blobFile: (documentId: String, sha256: String) -> File,
+    private val fontFile: (documentId: String, sha256: String) -> File = blobFile,
+) {
     private val bitmaps = object : LruCache<String, Bitmap>(MEMORY_BYTES) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
@@ -44,9 +47,9 @@ class PageAssets(private val blobFile: (documentId: String, sha256: String) -> F
         override fun typeface(font: String) = typeface(documentId, font)
     }
 
-    fun typeface(documentId: String, font: String): Typeface = typefaces.getOrPut(font) {
+    fun typeface(documentId: String, font: String): Typeface = typefaces.getOrPut("$documentId/$font") {
         if (font.startsWith(PageContent.FONT_BLOB)) {
-            val file = blobFile(documentId, font.removePrefix(PageContent.FONT_BLOB))
+            val file = fontFile(documentId, font.removePrefix(PageContent.FONT_BLOB))
             runCatching { Typeface.createFromFile(file) }.getOrElse {
                 Log.w(TAG, "Font $font failed to load", it)
                 return Typeface.DEFAULT

@@ -244,6 +244,9 @@
     <string name="align_justified">Justificado</string>
     <string name="add_font">Adicionar um ficheiro de tipo de letra</string>
     <string name="font_invalid">Esse ficheiro não é um tipo de letra .ttf ou .otf.</string>
+    <string name="delete_font">Apagar tipo de letra</string>
+    <string name="delete_font_title">Apagar o tipo de letra “%1$s”?</string>
+    <string name="delete_font_message">Sai da lista de tipos de letra. Os documentos que já o usam ficam com a sua própria cópia.</string>
     <string name="embedded_font">Tipo de letra deste documento</string>
     <string name="font_sans">Sans</string>
     <string name="font_sans_light">Sans fina</string>

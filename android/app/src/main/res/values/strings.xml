@@ -236,6 +236,9 @@
     <string name="align_justified">Justified</string>
     <string name="add_font">Add a font file</string>
     <string name="font_invalid">That file isn\'t a .ttf or .otf font.</string>
+    <string name="delete_font">Delete font</string>
+    <string name="delete_font_title">Delete the font “%1$s”?</string>
+    <string name="delete_font_message">It goes from the font list. Documents that already use it keep their own copy.</string>
     <string name="embedded_font">Font in this document</string>
     <string name="font_sans">Sans</string>
     <string name="font_sans_light">Sans light</string>
