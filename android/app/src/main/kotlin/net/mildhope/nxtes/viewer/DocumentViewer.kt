@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import net.mildhope.nxtes.audio.PlaybackBar
 import net.mildhope.nxtes.audio.Replay
 import net.mildhope.nxtes.audio.Dictation
+import net.mildhope.nxtes.dictionary.DictionaryDialog
 import net.mildhope.nxtes.audio.DictationPill
 import net.mildhope.nxtes.audio.RecordButton
 import net.mildhope.nxtes.audio.RecordingPill
@@ -352,6 +353,7 @@ fun DocumentViewer(
             Toast.makeText(context, R.string.action_failed, Toast.LENGTH_SHORT).show()
         }
     }
+    var defining by remember { mutableStateOf<String?>(null) }
     val dictation = remember { Dictation(context) }
     DisposableEffect(dictation) { onDispose { dictation.stop() } }
 
@@ -521,7 +523,7 @@ fun DocumentViewer(
                                 imageTarget = pageIndex to point
                                 addImage(ImageSource.GALLERY)
                             }
-                            selection.textPick?.let { pick -> TextPickMenu(pick, mapper, textActions(doc, pick, selection, ink, scope)) }
+                            selection.textPick?.let { pick -> TextPickMenu(pick, mapper, textActions(doc, pick, selection, ink, scope) { defining = it }) }
                             selection.markAt?.let { (pageId, markId) ->
                                 ink.content(pageId).marks.firstOrNull { it.id == markId }?.let { mark ->
                                     MarkMenu(
@@ -629,6 +631,7 @@ fun DocumentViewer(
             scope.launch { runLibraryAction(context) { deleteRecording(doc.id, recording.id) } }
         }, onDismiss = { deletingRecording = null })
     }
+    defining?.let { DictionaryDialog(it) { defining = null } }
     if (exporting) ExportDialog(doc, viewport.currentPage) { exporting = false }
     toText?.let { strokes ->
         ConvertTextDialog(
@@ -770,7 +773,7 @@ private fun launch(context: Context, intent: Intent) {
 }
 
 @Composable
-private fun textActions(doc: Document, pick: TextPick, selection: SelectionState, ink: PageSession, scope: CoroutineScope): TextPickActions {
+private fun textActions(doc: Document, pick: TextPick, selection: SelectionState, ink: PageSession, scope: CoroutineScope, onDefine: (String) -> Unit): TextPickActions {
     val context = LocalContext.current
     val bookmarkAdded = stringResource(R.string.bookmark_added)
     val outlineAdded = stringResource(R.string.outline_added)
@@ -786,6 +789,10 @@ private fun textActions(doc: Document, pick: TextPick, selection: SelectionState
         },
         copy = {
             copyText(context, pick.string)
+            selection.textPick = null
+        },
+        define = {
+            onDefine(pick.string)
             selection.textPick = null
         },
         lookUp = {

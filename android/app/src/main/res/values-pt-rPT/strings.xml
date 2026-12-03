@@ -329,6 +329,9 @@
     <string name="underline">Sublinhar</string>
     <string name="strike_through">Riscar</string>
     <string name="look_up">Procurar</string>
+    <string name="dictionary">Dicionário</string>
+    <string name="dictionary_not_found">Esta palavra não está no dicionário.</string>
+    <string name="dictionary_source">Definições do Wikcionário em português, CC BY-SA.</string>
     <string name="share">Partilhar</string>
     <string name="copied">Copiado</string>
     <string name="page_layout">Disposição das páginas</string>

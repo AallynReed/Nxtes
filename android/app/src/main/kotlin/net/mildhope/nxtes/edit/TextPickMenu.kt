@@ -39,6 +39,7 @@ const val TEXT_LINE_COLOR = 0xFFE53935.toInt()
 class TextPickActions(
     val mark: (MarkKind, Int) -> Unit,
     val copy: () -> Unit,
+    val define: () -> Unit,
     val lookUp: () -> Unit,
     val share: () -> Unit,
     val bookmark: () -> Unit,
@@ -83,6 +84,7 @@ fun TextPickMenu(pick: TextPick, mapper: PageMapper, actions: TextPickActions) {
                 TextButton(onClick = { actions.mark(MarkKind.UNDERLINE, TEXT_LINE_COLOR) }) { Text(stringResource(R.string.underline)) }
                 TextButton(onClick = { actions.mark(MarkKind.STRIKEOUT, TEXT_LINE_COLOR) }) { Text(stringResource(R.string.strike_through)) }
                 TextButton(onClick = actions.copy) { Text(stringResource(R.string.copy)) }
+                TextButton(onClick = actions.define) { Text(stringResource(R.string.dictionary)) }
                 TextButton(onClick = actions.lookUp) { Text(stringResource(R.string.look_up)) }
                 TextButton(onClick = actions.share) { Text(stringResource(R.string.share)) }
                 TextButton(onClick = actions.bookmark) { Text(stringResource(R.string.add_bookmark)) }
