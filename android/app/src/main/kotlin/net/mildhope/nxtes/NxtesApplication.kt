@@ -37,6 +37,7 @@ class NxtesApplication : Application() {
     val scope = MainScope()
     val tools by lazy { ToolState(getSharedPreferences("tools", MODE_PRIVATE)) }
     val view by lazy { ViewSettings(getSharedPreferences("view", MODE_PRIVATE)) }
+    val theme by lazy { net.mildhope.nxtes.ui.ThemePrefs(getSharedPreferences("theme", MODE_PRIVATE)) }
     val libraryPrefs by lazy { LibraryPrefs(getSharedPreferences("library", MODE_PRIVATE)) }
     val palettes by lazy {
         val prefs = getSharedPreferences("palettes", MODE_PRIVATE)

@@ -517,6 +517,18 @@
     <string name="deleted_on">Eliminado %1$s</string>
     <string name="backup_file_name">Cópia Nxtes %1$s.zip</string>
     <string name="paper_letter">Carta</string>
+    <string name="appearance">Aspeto</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="accent_classic">Clássico</string>
+    <string name="accent_blue">Azul</string>
+    <string name="accent_lilac">Lilás</string>
+    <string name="accent_pink">Rosa</string>
+    <string name="accent_red">Vermelho</string>
+    <string name="accent_orange">Laranja</string>
+    <string name="accent_green">Verde</string>
+    <string name="accent_teal">Turquesa</string>
     <string name="language">Idioma</string>
     <string name="language_system">Predefinição do sistema</string>
 </resources>

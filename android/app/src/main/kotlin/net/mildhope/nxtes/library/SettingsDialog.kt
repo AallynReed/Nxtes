@@ -1,6 +1,21 @@
 package net.mildhope.nxtes.library
 
 import android.net.Uri
+import net.mildhope.nxtes.ui.ThemeMode
+import net.mildhope.nxtes.ui.Accent
+import net.mildhope.nxtes.nxtes
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,6 +79,40 @@ private fun LanguageSetting() {
     }
 }
 
+/** Light, dark or the system's, and the accent color. */
+@Composable
+private fun ThemeSetting() {
+    val theme = LocalContext.current.nxtes.theme
+    Text(stringResource(R.string.appearance), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+        ThemeMode.entries.forEach { mode ->
+            FilterChip(selected = theme.mode == mode, onClick = { theme.updateMode(mode) }, label = { Text(stringResource(mode.label)) })
+        }
+    }
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+        Accent.entries.forEach { accent ->
+            val color = if (dark) accent.dark else accent.light
+            val selected = theme.accent == accent
+            val label = stringResource(accent.label)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(color)
+                    .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                    .selectable(selected = selected, role = Role.RadioButton) { theme.updateAccent(accent) }
+                    .semantics { contentDescription = label },
+            ) {
+                if (accent == Accent.CLASSIC) {
+                    Box(Modifier.size(14.dp).clip(CircleShape).background(if (dark) Accent.CLASSIC.light else Accent.CLASSIC.dark))
+                }
+            }
+        }
+    }
+}
+
 /** App settings: sync, language, backing up and restoring the library, and the version. */
 @Composable
 fun SettingsDialog(onDismiss: () -> Unit, extra: @Composable () -> Unit = {}) {
@@ -99,6 +148,8 @@ fun SettingsDialog(onDismiss: () -> Unit, extra: @Composable () -> Unit = {}) {
         text = {
             Column(Modifier.width(400.dp).verticalScroll(rememberScrollState())) {
                 SyncSettings()
+                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                ThemeSetting()
                 HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 LanguageSetting()
                 HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
