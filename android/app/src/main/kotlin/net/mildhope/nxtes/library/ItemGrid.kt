@@ -1,7 +1,8 @@
 package net.mildhope.nxtes.library
 
 import android.text.format.Formatter
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.Image
@@ -169,17 +170,20 @@ private fun ItemCell(item: LibraryItem, info: String, selected: Int?, onClick: (
 private fun FolderCard(folder: Folder, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>) {
     var menuOpen by remember { mutableStateOf(false) }
     val tint = Color(folder.color ?: DEFAULT_FOLDER_COLOR)
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val card = muted(tint, dark)
+    val ink = if (card.luminance() > 0.3f) Color(0xFF2B211B) else Color(0xFFFFF8F0)
     val shape = RoundedCornerShape(20.dp)
     Box(
         Modifier
             .fillMaxWidth()
             .aspectRatio(1.15f)
             .clip(shape)
-            .background(lerp(MaterialTheme.colorScheme.surfaceContainerHigh, tint, 0.28f))
+            .background(card)
             .combinedClickable(onClick = onClick, onLongClick = if (selected == null) ({ menuOpen = true }) else null)
             .padding(14.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_folder), null, tint = tint, modifier = Modifier.size(52.dp).align(Alignment.TopStart))
+        Icon(painterResource(R.drawable.ic_folder), null, tint = ink.copy(alpha = 0.85f), modifier = Modifier.size(44.dp).align(Alignment.TopStart))
         when {
             selected != null -> SelectionMark(selected, Modifier.align(Alignment.TopEnd))
             onFavorite != null -> FavoriteStar(folder.favorite, onFavorite, Modifier.align(Alignment.TopEnd))
@@ -188,6 +192,7 @@ private fun FolderCard(folder: Folder, info: String, selected: Int?, onClick: ()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     folder.displayName,
+                    color = ink,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -196,9 +201,17 @@ private fun FolderCard(folder: Folder, info: String, selected: Int?, onClick: ()
                 )
                 if (selected == null) ItemMenu(menuOpen, { menuOpen = it }, actions)
             }
-            Text(info, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(info, style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.75f), maxLines = 1)
         }
     }
+}
+
+/** The folder's color as a deeper, dusty card: pastels gain body, bright colors calm down. */
+private fun muted(color: Color, dark: Boolean): Color {
+    val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(color.toArgb(), it) }
+    val saturation = (hsv[1] * 0.8f + 0.12f).coerceIn(0f, 0.55f)
+    val value = if (dark) hsv[2].coerceIn(0.35f, 0.62f) else hsv[2].coerceIn(0.42f, 0.70f)
+    return Color(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], saturation, value)))
 }
 
 @Composable
