@@ -124,6 +124,7 @@ class NotesLayout(
     }
 
     private val pages = mutableListOf<MutableList<Any>>()
+    private var pendingHeading: Triple<MutableList<Any>, List<Any>, () -> Unit>? = null
     private var column = 0
     private var cursor = 0f
 
@@ -192,7 +193,7 @@ class NotesLayout(
         val h = measure.height(style, value, w)
         var y = boxTop(style)
         if (!fits(h, y)) {
-            newPage()
+            breakColumn()
             y = boxTop(style)
         }
         val box = style.copy(id = newId(), text = value, x = left + indent, y = y, width = w, height = h, rotation = 0f, background = 0)
@@ -217,8 +218,8 @@ class NotesLayout(
 
     private fun place(block: NotesBlock) {
         when (block.type) {
-            "heading" -> heading(block.text)
-            "subheading" -> text(body.copy(bold = true), block.text, blankBefore = true)
+            "heading" -> return heading(block.text)
+            "subheading" -> return subheading(block.text)
             "term" -> {
                 val term = block.term.orEmpty()
                 val box = text(body, if (term.isEmpty()) block.text else "$term – ${block.text}")
@@ -233,71 +234,114 @@ class NotesLayout(
             "table" -> table(block.rows)
             else -> text(body, block.text)
         }
+        pendingHeading = null
+    }
+
+    private fun subheading(value: String) {
+        val box = text(body.copy(bold = true), value, blankBefore = true)
+        pendingHeading = Triple(page, listOf(box)) { subheading(value) }
     }
 
     private fun heading(value: String) {
+        pendingHeading = null
         val slot = slots.getOrNull(2) ?: return run { text(body.copy(bold = true, size = body.size * 1.3f), value, blankBefore = true) }
         val first = slot.boxes.first()
         val oldWidth = measure.width(first, first.text)
+        if (cursor > top && pages.last().any { it is TextBox && it.y > slot.top }) cursor += step
+        if (!fits(measure.height(first, value, right - left) + step, boxTop(first))) newPage()
         val x = left + (first.x - columns[0].first)
         val newWidth = min(measure.width(first, value), right - x)
         val w = min(newWidth + 8f, right - x)
         val h = measure.height(first, value, w)
-        if (pages.last().any { it is TextBox && it.y > slot.top }) cursor += step
-        var y = boxTop(first)
-        if (!fits(h + step, y)) {
-            newPage()
-            y = boxTop(first)
-        }
+        val y = boxTop(first)
         val dy = y - first.y
         val dx = x - first.x
-        page.addAll(slot.boxes.map { it.copy(id = newId(), text = value, x = it.x + dx, y = it.y + dy, width = w, height = h) })
-        page.addAll(slot.marks.map { copyStroke(it, dy, newWidth - oldWidth, dx) })
+        val items = slot.boxes.map { it.copy(id = newId(), text = value, x = it.x + dx, y = it.y + dy, width = w, height = h) } +
+            slot.marks.map { copyStroke(it, dy, newWidth - oldWidth, dx) }
+        page.addAll(items)
         cursor = y + h
+        pendingHeading = Triple(page, items) { heading(value) }
     }
+
+    private fun rule(y: Float) = top + ceil(((y - top) / step).coerceAtLeast(0f)) * step
 
     private fun table(rows: List<List<String>>) {
         if (rows.isEmpty()) return
         val cols = rows.maxOf { it.size }
-        val style = body.copy(size = body.size * TABLE_SCALE, lineSpacing = 1f)
-        val header = style.copy(bold = true)
+        fun cell(r: Int, c: Int) = rows[r].getOrElse(c) { "" }
         val avail = right - left
-        val natural = FloatArray(cols) { c -> rows.withIndex().maxOf { (r, row) -> measure.width(if (r == 0) header else style, row.getOrElse(c) { "" }) } + CELL_PAD * 2 }
-        val total = natural.sum()
-        val widths = if (total <= avail) natural else {
-            val floor = avail / cols * 0.6f
-            val extra = natural.map { max(0f, it - floor) }
-            val share = (avail - floor * cols) / extra.sum().coerceAtLeast(1f)
-            FloatArray(cols) { floor + extra[it] * share }
+        val pad = CELL_PAD * 2 + WORD_SLACK
+        fun words(base: TextBox) = (0 until cols).sumOf { c ->
+            rows.indices.maxOf { r -> cell(r, c).split(' ').maxOf { measure.width(if (r == 0 && rows.size > 1) base.copy(bold = true) else base, it) } }.toDouble()
+        }.toFloat()
+        val base = body.copy(size = body.size * TABLE_SCALE, lineSpacing = 1f)
+        val fit = ((avail - cols * pad) / words(base)).coerceIn(MIN_TABLE_SHRINK, 1f)
+        val style = base.copy(size = base.size * fit)
+        val header = style.copy(bold = true)
+        fun styleOf(r: Int) = if (r == 0 && rows.size > 1) header else style
+        val natural = FloatArray(cols) { c -> rows.indices.maxOf { measure.width(styleOf(it), cell(it, c)) } + CELL_PAD * 2 }
+        val longest = FloatArray(cols) { c ->
+            rows.indices.maxOf { r -> cell(r, c).split(' ').maxOf { measure.width(styleOf(r), it) } } + pad
         }
-        val heights = rows.withIndex().map { (r, row) ->
-            (0 until cols).maxOf { c -> measure.height(if (r == 0) header else style, row.getOrElse(c) { "" }, widths[c] - CELL_PAD * 2) } + CELL_PAD * 2
+        val widths = when {
+            natural.sum() <= avail -> natural
+            longest.sum() >= avail -> FloatArray(cols) { longest[it] * avail / longest.sum() }
+            else -> {
+                val spare = avail - longest.sum()
+                val want = FloatArray(cols) { natural[it] - longest[it] }
+                FloatArray(cols) { longest[it] + spare * want[it] / want.sum().coerceAtLeast(1f) }
+            }
         }
-        val tableHeight = heights.sum()
-        cursor += step / 2
-        var y = cursor
-        if (!fits(tableHeight, y)) {
-            newPage()
-            y = cursor + step / 2
+        val textHeights = rows.indices.map { r -> (0 until cols).maxOf { c -> measure.height(styleOf(r), cell(r, c), widths[c] - CELL_PAD * 2) } }
+        val heights = textHeights.map { ceil((it + CELL_PAD * 2 - 0.5f) / step) * step }
+        val hasHeader = rows.size > 1
+        val fill = if (hasHeader) termMark?.color?.let { (it and 0xFFFFFF) or 0x40000000 } ?: 0x22000000 else 0
+        var segTop = rule(cursor + 2f)
+        val firstNeed = heights[0] + if (hasHeader) heights[1] else 0f
+        if (!fits(firstNeed, segTop)) {
+            breakColumn()
+            segTop = rule(cursor + 2f)
         }
-        val color = body.color
-        val fill = termMark?.color?.let { (it and 0xFFFFFF) or 0x40000000 } ?: 0x22000000
-        page.addAll(TableBuilder.grid(left, y, widths.toList(), heights, color, fill, newId))
-        var rowTop = y
-        rows.forEachIndexed { r, row ->
+        pendingHeading = null
+        var y = segTop
+        val seg = mutableListOf<Float>()
+        fun addRow(r: Int) {
             var x = left
             for (c in 0 until cols) {
-                val s = if (r == 0) header else style
-                val cell = row.getOrElse(c) { "" }
-                if (cell.isNotEmpty()) {
+                val text = cell(r, c)
+                if (text.isNotEmpty()) {
+                    val s = styleOf(r)
                     val w = widths[c] - CELL_PAD * 2
-                    page.add(s.copy(id = newId(), text = cell, x = x + CELL_PAD, y = rowTop + CELL_PAD, width = w, height = measure.height(s, cell, w), rotation = 0f, background = 0))
+                    page.add(s.copy(id = newId(), text = text, x = x + CELL_PAD, y = y + (heights[r] - textHeights[r]) / 2, width = w, height = measure.height(s, text, w), rotation = 0f, background = 0))
                 }
                 x += widths[c]
             }
-            rowTop += heights[r]
+            seg += heights[r]
+            y += heights[r]
         }
-        cursor = y + tableHeight + step / 2
+        fun flush() = page.addAll(0, TableBuilder.grid(left, segTop, widths.toList(), seg.toList(), body.color, fill, newId))
+        if (hasHeader) addRow(0)
+        for (r in (if (hasHeader) 1 else 0) until rows.size) {
+            if (seg.size > (if (hasHeader) 1 else 0) && !fits(heights[r], y)) {
+                flush()
+                seg.clear()
+                newPage()
+                segTop = rule(cursor + 2f)
+                y = segTop
+                if (hasHeader) addRow(0)
+            }
+            addRow(r)
+        }
+        flush()
+        cursor = y + 2f
+    }
+
+    /** Moves on to the next column, taking along a heading that would otherwise end it. */
+    private fun breakColumn() {
+        val carried = pendingHeading
+        carried?.let { (list, items, _) -> list.removeAll(items.toSet()) }
+        newPage()
+        carried?.third?.invoke()
     }
 
     /** A copy of [s] moved by [dx],[dy], its right end pulled out by [stretch]. */
@@ -326,6 +370,8 @@ class NotesLayout(
         const val BULLET_INDENT = 6f
         const val CELL_PAD = 4f
         const val TABLE_SCALE = 0.85f
+        const val WORD_SLACK = 4f
+        const val MIN_TABLE_SHRINK = 0.7f
         const val INK = 0xFF1C1B1F.toInt()
     }
 }
