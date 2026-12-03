@@ -527,6 +527,12 @@
     <string name="theme_sage">Sálvia</string>
     <string name="theme_lilac">Lilás</string>
     <string name="covers_theme">Capas do tema</string>
+    <string name="cover_design">Capa com título</string>
+    <string name="cover_title">Título</string>
+    <string name="cover_subtitle">Subtítulo (opcional)</string>
+    <string name="cover_layout_label">Etiqueta</string>
+    <string name="cover_layout_band">Faixa</string>
+    <string name="cover_layout_plain">Só texto</string>
     <string name="language">Idioma</string>
     <string name="language_system">Predefinição do sistema</string>
 </resources>

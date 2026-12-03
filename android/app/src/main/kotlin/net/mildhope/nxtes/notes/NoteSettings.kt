@@ -1,6 +1,8 @@
 package net.mildhope.nxtes.notes
 
 import android.net.Uri
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.saveable.Saver
 import net.mildhope.nxtes.data.Document
 import net.mildhope.nxtes.page.decodeImage
@@ -181,6 +183,7 @@ fun NoteSettingsDialog(
     var name by rememberSaveable { mutableStateOf(title.orEmpty()) }
     var pickedCover by rememberSaveable(stateSaver = CoverPickSaver) { mutableStateOf(cover) }
     var newImage by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var designing by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf(if (templates.any { it.id == choice.customId }) choice else choice.copy(customId = null)) }
     var tab by rememberSaveable { mutableStateOf(SettingsTab.TEMPLATE) }
     var templateTab by rememberSaveable { mutableStateOf(if (picked.customId != null) TemplateTab.CUSTOM else TemplateTab.BUILT_IN) }
@@ -209,6 +212,18 @@ fun NoteSettingsDialog(
     }
     val coverArt: @Composable (CoverPick, Modifier) -> Unit = { pick, box -> CoverPreview(pick, coverImage, box) }
 
+    if (designing) {
+        CoverDesigner(name.trim(), { design ->
+            designing = false
+            scope.launch {
+                val uri = withContext(Dispatchers.IO) { runCatching { saveCover(context, design) }.getOrNull() }
+                if (uri != null) {
+                    newImage = uri
+                    pickedCover = CoverPick.NewImage(uri)
+                }
+            }
+        }, { designing = false })
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
@@ -278,6 +293,7 @@ fun NoteSettingsDialog(
                             noCover = firstPage,
                             art = coverArt,
                             onAddImage = { coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onDesign = { designing = true },
                         ) { pickedCover = it }
                     }
                 }
@@ -492,11 +508,13 @@ private fun LazyListScope.coverSections(
     noCover: @Composable (Modifier) -> Unit,
     art: @Composable (CoverPick, Modifier) -> Unit,
     onAddImage: () -> Unit,
+    onDesign: () -> Unit,
     onPick: (CoverPick) -> Unit,
 ) {
     item(key = "image") {
         SectionHeading(stringResource(R.string.covers_image))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            AddTile(stringResource(R.string.cover_design), onDesign)
             AddTile(stringResource(R.string.cover_from_image), onAddImage)
             images.forEach { image ->
                 PickItem(null, cover == image, ITEM_SHORT, { onPick(image) }) { art(image, it.aspectRatio(Covers.RATIO)) }

@@ -511,6 +511,12 @@
     <string name="theme_sage">Sage</string>
     <string name="theme_lilac">Lilac</string>
     <string name="covers_theme">Theme covers</string>
+    <string name="cover_design">Cover with a title</string>
+    <string name="cover_title">Title</string>
+    <string name="cover_subtitle">Subtitle (optional)</string>
+    <string name="cover_layout_label">Label</string>
+    <string name="cover_layout_band">Band</string>
+    <string name="cover_layout_plain">Text only</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
