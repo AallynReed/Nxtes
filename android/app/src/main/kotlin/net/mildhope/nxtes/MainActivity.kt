@@ -105,6 +105,7 @@ private fun NxtesRoot(openRequests: MutableStateFlow<String?>) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { app.sync.setForeground(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { app.sync.setForeground(false) }
     SyncConflicts()
+    UpdatePrompt()
 
     val tabs = tabIds.mapNotNull { id -> library.document(id)?.takeIf { it.trashedAt == null && !library.isInTrash(it.folderId) } }
 

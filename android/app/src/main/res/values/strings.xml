@@ -612,4 +612,9 @@
     <string name="ai_library">Documents</string>
     <string name="ai_show_always">Always show the assistant</string>
     <string name="ai_show_always_text">Shows the assistant button even when this account hasn\'t been given access. It doesn\'t give access.</string>
+    <string name="update_title">Nxtes %1$s is out</string>
+    <string name="update_text">A newer version is on GitHub. Download the APK from the release page and install it over this one; your library stays.</string>
+    <string name="update_open">Open release</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_later">Later</string>
 </resources>

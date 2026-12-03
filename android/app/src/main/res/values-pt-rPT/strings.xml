@@ -626,4 +626,9 @@
     <string name="ai_library">Documentos</string>
     <string name="ai_show_always">Mostrar sempre o assistente</string>
     <string name="ai_show_always_text">Mostra o botão do assistente mesmo quando esta conta não tem acesso. Não dá acesso.</string>
+    <string name="update_title">Saiu o Nxtes %1$s</string>
+    <string name="update_text">Há uma versão mais recente no GitHub. Descarrega o APK da página da versão e instala-o por cima deste; a biblioteca mantém-se.</string>
+    <string name="update_open">Abrir versão</string>
+    <string name="update_skip">Ignorar esta versão</string>
+    <string name="update_later">Mais tarde</string>
 </resources>
