@@ -568,6 +568,13 @@
     <string name="table_columns">Colunas</string>
     <string name="table_header">Primeira linha colorida</string>
     <string name="table_insert">Inserir</string>
+    <string name="table_write">Escrever na célula</string>
+    <string name="table_row_above">Linha acima</string>
+    <string name="table_row_below">Linha abaixo</string>
+    <string name="table_column_left">Coluna à esquerda</string>
+    <string name="table_column_right">Coluna à direita</string>
+    <string name="table_remove_row">Apagar esta linha</string>
+    <string name="table_remove_column">Apagar esta coluna</string>
     <string name="notes_from_file">Criar apontamentos neste estilo…</string>
     <string name="notes_created">Criado “%1$s”</string>
     <string name="smooth_ink">Traço suave</string>

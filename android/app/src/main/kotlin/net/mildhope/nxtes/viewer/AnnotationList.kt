@@ -70,6 +70,7 @@ fun ColumnScope.AnnotationList(doc: Document, ink: PageSession, viewport: Viewpo
         MarkKind.STRIKEOUT to stringResource(R.string.strike_through),
     )
     val image = stringResource(R.string.image)
+    val tableName = stringResource(R.string.table)
     val sticker = stringResource(R.string.sticker)
     val shapeNames = net.mildhope.nxtes.data.ShapeKind.entries.associateWith { stringResource(shapeName(it)) }
     val rows = doc.pages.flatMapIndexed { i, page ->
@@ -81,6 +82,7 @@ fun ColumnScope.AnnotationList(doc: Document, ink: PageSession, viewport: Viewpo
                     is TextBox -> add(AnnotationRow(o.id, AnnotationKind.TEXT, i, o.text, o.color))
                     is Picture -> add(AnnotationRow(o.id, AnnotationKind.IMAGE, i, if (o.sticker) sticker else image, 0))
                     is Shape -> add(AnnotationRow(o.id, AnnotationKind.SHAPE, i, shapeNames.getValue(o.kind), o.color))
+                    is net.mildhope.nxtes.data.Table -> add(AnnotationRow(o.id, AnnotationKind.SHAPE, i, tableName, o.color))
                 }
             }
             content.notes.forEach { add(AnnotationRow(it.id, AnnotationKind.NOTE, i, it.text.ifBlank { untitledNote }, it.color)) }

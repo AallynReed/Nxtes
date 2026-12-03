@@ -21,6 +21,7 @@ import net.mildhope.nxtes.pdf.PdfEngine
 /** The words on a page that search should find, apart from its PDF text. */
 fun searchableText(content: PageContent): String = buildList {
     content.objects.filterIsInstance<TextBox>().forEach { add(it.text) }
+    content.objects.filterIsInstance<net.mildhope.nxtes.data.Table>().forEach { t -> t.cells.filter { it.isNotBlank() }.forEach(::add) }
     content.notes.forEach { add(it.text) }
     content.marks.forEach { add(it.text) }
 }.filter { it.isNotBlank() }.joinToString("\n")

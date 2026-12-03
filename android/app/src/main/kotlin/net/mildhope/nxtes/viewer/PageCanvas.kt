@@ -112,6 +112,8 @@ import net.mildhope.nxtes.data.Shape
 import net.mildhope.nxtes.edit.MaskBuilder
 import net.mildhope.nxtes.data.StickyNote
 import net.mildhope.nxtes.data.TextBox
+import net.mildhope.nxtes.data.Table
+import net.mildhope.nxtes.edit.TableCell
 import net.mildhope.nxtes.edit.ShapeBuilder
 import net.mildhope.nxtes.edit.ShapeRecognizer
 import net.mildhope.nxtes.edit.newTextBox
@@ -327,7 +329,7 @@ fun PageCanvas(
 
     fun sideHandles(): SideHandles? {
         val page = selection.pageId ?: return null
-        val box = selection.resized ?: selection.singleText(ink.content(page)) ?: return null
+        val box = (selection.resized as? TextBox) ?: selection.singleText(ink.content(page)) ?: return null
         val index = mapper.indexOf(page).takeIf { it >= 0 } ?: return null
         val r = Math.toRadians(box.rotation.toDouble())
         val dx = (cos(r) * box.width / 2).toFloat()
@@ -336,6 +338,9 @@ fun PageCanvas(
         fun at(x: Float, y: Float) = t.map(x, y).let { (px, py) -> mapper.toScreen(index, Offset(px, py)) }
         return SideHandles(at(box.centerX - dx, box.centerY - dy), at(box.centerX + dx, box.centerY + dy), box.rotation + t.degrees)
     }
+
+    /** Whether the selection can be turned; a table on its own can't. */
+    fun turns() = selection.pageId?.let { selection.singleTable(ink.content(it)) } == null
 
     val canvasTools = object : CanvasTools {
         override fun handleAt(at: Offset): Handle {
@@ -346,7 +351,8 @@ fun PageCanvas(
             if (!selection.active) return Handle.NONE
             val corners = selectionCorners() ?: return Handle.NONE
             val top = (corners[0] + corners[1]) / 2f
-            val handles = mutableListOf(Handle.ROTATE to top - Offset(0f, rotateDistance))
+            val handles = mutableListOf<Pair<Handle, Offset>>()
+            if (turns()) handles += Handle.ROTATE to top - Offset(0f, rotateDistance)
             val scales = listOf(Handle.SCALE_TOP_LEFT, Handle.SCALE_TOP_RIGHT, Handle.SCALE_BOTTOM_RIGHT, Handle.SCALE_BOTTOM_LEFT)
             corners.forEachIndexed { i, c -> handles += scales[i] to c }
             sideHandles()?.let {
@@ -622,6 +628,11 @@ fun PageCanvas(
             val index = mapper.pageAt(at)
             val page = pages.getOrNull(index) ?: return
             val point = mapper.toPage(index, at)
+            val table = ink.content(page.id).objects.lastOrNull { it is Table && it.cellAt(point.x, point.y) != null } as? Table
+            if (table != null) {
+                val (row, column) = table.cellAt(point.x, point.y)!!
+                return selection.startCell(page.id, table, row, column)
+            }
             val existing = ink.content(page.id).objects.lastOrNull { it is TextBox && Geometry.hit(PageContent(objects = listOf(it)), point.x, point.y, 2f) != null }
             if (existing is TextBox) return selection.startText(page.id, existing, isNew = false)
             selection.startText(page.id, newTextBox(page.width, point.x, point.y, tools.textStyle), isNew = true)
@@ -665,6 +676,8 @@ fun PageCanvas(
             val mark = content.marks.lastOrNull { Geometry.hit(it, point.x, point.y) }
             if (hit != null) {
                 selection.select(page.id, hit, content)
+                val table = content.objects.firstOrNull { it.id == hit.objects.singleOrNull() } as? Table
+                selection.tableCell = table?.cellAt(point.x, point.y)?.let { (r, c) -> TableCell(table.id, r, c) }
             } else if (tools.mode == InputMode.GESTURE && mark != null) {
                 selection.clear()
                 selection.markAt = page.id to mark.id
@@ -815,10 +828,15 @@ fun PageCanvas(
                     ?: selection.crop?.takeIf { it.pageId == pages[i].id }?.picture?.id
                 val replaying = replay()
                 val resized = selection.resized?.takeIf { selection.pageId == pages[i].id }
+                val cellEdit = selection.text?.takeIf { it.pageId == pages[i].id }?.cell
                 val saved = ink.content(pages[i].id)
                 val content = saved
                     .let { c -> if (editing == null) c else c.copy(objects = c.objects.filter { it.id != editing }) }
                     .let { c -> if (resized == null) c else c.copy(objects = c.objects.map { if (it.id == resized.id) resized else it }) }
+                    .let { c ->
+                        if (cellEdit == null) c
+                        else c.copy(objects = c.objects.map { if (it is Table && it.id == cellEdit.tableId) it.withCell(cellEdit.row, cellEdit.column, "") else it })
+                    }
                     .let { c -> if (replaying == null) c else c.copy(strokes = replayed(c.strokes, replaying)) }
                 if (!content.isEmpty && !tools.annotationsHidden) {
                     val k = layout.scale * zoom
@@ -881,7 +899,7 @@ fun PageCanvas(
             }
             drawLasso(selection.lasso, tools.lassoShape, accent)
             if (laser.visible) drawLaser(laser, tools.laserMode, Color(tools.laserColor))
-            if (selection.active && selection.lasso.isEmpty()) selectionCorners()?.let { drawSelection(it, sideHandles(), accent, rotateDistance) }
+            if (selection.active && selection.lasso.isEmpty()) selectionCorners()?.let { drawSelection(it, sideHandles(), accent, rotateDistance.takeIf { turns() }) }
         }
         InkLayer(state, layout, pages, ink, tools, !readOnly, darkPages, pageText, onWritten) {
             drag.convert.also {
@@ -982,7 +1000,7 @@ private fun DrawScope.drawLasso(points: List<Offset>, shape: LassoShape, color: 
     drawPath(path, color, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
 }
 
-private fun DrawScope.drawSelection(corners: List<Offset>, sides: SideHandles?, color: Color, rotateDistance: Float) {
+private fun DrawScope.drawSelection(corners: List<Offset>, sides: SideHandles?, color: Color, rotateDistance: Float?) {
     val dash = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()))
     val box = Path().apply {
         moveTo(corners[0].x, corners[0].y)
@@ -991,9 +1009,9 @@ private fun DrawScope.drawSelection(corners: List<Offset>, sides: SideHandles?, 
     }
     drawPath(box, color, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
     val top = (corners[0] + corners[1]) / 2f
-    val rotate = top - Offset(0f, rotateDistance)
-    drawLine(color, top, rotate, 1.5.dp.toPx())
-    (corners + rotate).forEach {
+    val rotate = rotateDistance?.let { top - Offset(0f, it) }
+    if (rotate != null) drawLine(color, top, rotate, 1.5.dp.toPx())
+    (corners + listOfNotNull(rotate)).forEach {
         drawCircle(Color.White, HANDLE_RADIUS.toPx(), it)
         drawCircle(color, HANDLE_RADIUS.toPx(), it, style = Stroke(2.dp.toPx()))
     }

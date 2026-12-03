@@ -29,7 +29,7 @@ data class PageContent(
             when (it) {
                 is Picture -> it.blob
                 is TextBox -> it.font.removePrefix(FONT_BLOB).takeIf { _ -> it.font.startsWith(FONT_BLOB) }
-                is Shape -> null
+                is Shape, is Table -> null
             }
         }.toSet()
 
@@ -52,6 +52,7 @@ data class PageContent(
                 is Shape -> it.copy(id = newId())
                 is TextBox -> it.copy(id = newId())
                 is Picture -> it.copy(id = newId())
+                is Table -> it.copy(id = newId())
             }
         },
         notes = notes.map { it.copy(id = newId()) },
@@ -190,6 +191,108 @@ data class TextBox(
         val cx = centerX + ax - bx
         val cy = centerY + ay - by
         return copy(x = cx - width / 2, y = cy - height / 2, width = width, height = height)
+    }
+}
+
+/**
+ * A table with its top-left corner at [x],[y]: column [widths], row [heights] and the [cells]' text
+ * row by row. The first row is tinted with [fill] when that isn't 0.
+ */
+data class Table(
+    override val id: String,
+    val x: Float,
+    val y: Float,
+    val widths: List<Float>,
+    val heights: List<Float>,
+    val cells: List<String>,
+    val color: Int,
+    val fill: Int = 0,
+    val size: Float = DEFAULT_SIZE,
+) : PageObject {
+    val rows get() = heights.size
+    val columns get() = widths.size
+    val width get() = widths.sum()
+    val height get() = heights.sum()
+
+    fun cell(row: Int, column: Int) = cells.getOrElse(row * columns + column) { "" }
+
+    fun left(column: Int) = x + widths.take(column).sum()
+
+    fun top(row: Int) = y + heights.take(row).sum()
+
+    /** The row and column under the point, or null when it's outside. */
+    fun cellAt(px: Float, py: Float): Pair<Int, Int>? {
+        if (px < x || py < y || px > x + width || py > y + height) return null
+        var row = 0
+        while (row < rows - 1 && py > top(row + 1)) row++
+        var column = 0
+        while (column < columns - 1 && px > left(column + 1)) column++
+        return row to column
+    }
+
+    /** The text of one cell as a text box, where it's drawn and typed into. */
+    fun cellBox(row: Int, column: Int) = TextBox(
+        id = "$id#$row,$column",
+        text = cell(row, column),
+        x = left(column) + PAD,
+        y = top(row) + PAD,
+        width = (widths[column] - 2 * PAD).coerceAtLeast(1f),
+        height = (heights[row] - 2 * PAD).coerceAtLeast(1f),
+        size = size,
+        color = TEXT_COLOR,
+        bold = row == 0 && fill != 0,
+    )
+
+    fun withCell(row: Int, column: Int, text: String) =
+        copy(cells = List(rows * columns) { i -> if (i == row * columns + column) text else cells.getOrElse(i) { "" } })
+
+    fun withRowHeight(row: Int, height: Float) = copy(heights = heights.mapIndexed { i, h -> if (i == row) height else h })
+
+    /** A new empty row after [row], as tall as it; -1 puts it first. */
+    fun insertRow(row: Int): Table {
+        val at = row + 1
+        val grid = cells.chunked(columns).toMutableList()
+        grid.add(at, List(columns) { "" })
+        return copy(heights = heights.toMutableList().apply { add(at, heights[row.coerceIn(0, rows - 1)]) }, cells = grid.flatten())
+    }
+
+    fun removeRow(row: Int): Table {
+        if (rows <= 1) return this
+        return copy(heights = heights.filterIndexed { i, _ -> i != row }, cells = cells.chunked(columns).filterIndexed { i, _ -> i != row }.flatten())
+    }
+
+    /** A new empty column after [column], as wide as it; -1 puts it first. */
+    fun insertColumn(column: Int): Table {
+        val at = column + 1
+        return copy(
+            widths = widths.toMutableList().apply { add(at, widths[column.coerceIn(0, columns - 1)]) },
+            cells = cells.chunked(columns).flatMap { it.toMutableList().apply { add(at, "") } },
+        )
+    }
+
+    fun removeColumn(column: Int): Table {
+        if (columns <= 1) return this
+        return copy(
+            widths = widths.filterIndexed { i, _ -> i != column },
+            cells = cells.chunked(columns).flatMap { r -> r.filterIndexed { i, _ -> i != column } },
+        )
+    }
+
+    /** Tables don't turn: a transform moves the centre and stretches the columns and rows by its scale on each axis. */
+    override fun transformed(t: Affine): Table {
+        val sx = hypot(t.a, t.b)
+        val sy = hypot(t.c, t.d)
+        val (cx, cy) = t.map(x + width / 2, y + height / 2)
+        val w = widths.map { it * sx }
+        val h = heights.map { it * sy }
+        return copy(x = cx - w.sum() / 2, y = cy - h.sum() / 2, widths = w, heights = h, size = size * min(sx, sy))
+    }
+
+    companion object {
+        const val DEFAULT_SIZE = 11f
+        const val PAD = 5f
+        const val LINE_WIDTH = 1.5f
+        const val TEXT_COLOR = 0xFF2B2420.toInt()
     }
 }
 

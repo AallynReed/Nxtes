@@ -61,7 +61,7 @@ fun PageContent.forExport(options: ExportOptions) = copy(
     strokes = if (options.handwriting) strokes else emptyList(),
     objects = objects.filter {
         when (it) {
-            is Shape -> options.handwriting
+            is Shape, is net.mildhope.nxtes.data.Table -> options.handwriting
             is TextBox -> options.textBoxes
             is Picture -> options.images
         }

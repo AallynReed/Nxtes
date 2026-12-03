@@ -7,8 +7,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import net.mildhope.nxtes.data.Affine
 import net.mildhope.nxtes.data.PageContent
+import net.mildhope.nxtes.data.PageObject
 import net.mildhope.nxtes.data.Picture
 import net.mildhope.nxtes.data.StickyNote
+import net.mildhope.nxtes.data.Table
 import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.ink.PageSession
 import net.mildhope.nxtes.page.PagePainter
@@ -30,8 +32,11 @@ class TextPick(val pageId: String, val text: PageText, val start: Int, val end: 
     val string: String get() = text.textOf(start, end)
 }
 
-/** A text box being typed into: the page it's on and how it looks now. */
-class TextEdit(val pageId: String, val box: TextBox, val isNew: Boolean)
+/** One cell of a table. */
+data class TableCell(val tableId: String, val row: Int, val column: Int)
+
+/** A text box being typed into: the page it's on and how it looks now. With [cell] it's that cell's text. */
+class TextEdit(val pageId: String, val box: TextBox, val isNew: Boolean, val cell: TableCell? = null)
 
 /** A sticky note open for reading and writing; [group] keeps the whole edit one undo step. */
 class NoteEdit(val pageId: String, val note: StickyNote, val isNew: Boolean, val group: Any = Any())
@@ -56,8 +61,8 @@ class SelectionState {
     var preview by mutableStateOf(Affine())
         private set
 
-    /** The text box rewrapped to the width its side is being dragged to. */
-    var resized by mutableStateOf<TextBox?>(null)
+    /** The text box rewrapped to the width its side is being dragged to, or the table being stretched. */
+    var resized by mutableStateOf<PageObject?>(null)
         private set
 
     /** The lasso being drawn, in screen pixels. */
@@ -76,6 +81,9 @@ class SelectionState {
         private set
 
     var textPick by mutableStateOf<TextPick?>(null)
+
+    /** The table cell a touch and hold landed on, for the table menu. */
+    var tableCell by mutableStateOf<TableCell?>(null)
 
     /** A search match marked on a page: page id and rectangles (x, y, width, height each). */
     var searchMark by mutableStateOf<Pair<String, FloatArray>?>(null)
@@ -116,6 +124,7 @@ class SelectionState {
     private var dragHandle = Handle.NONE
     private var dragStart = Offset.Zero
     private var resizing: TextBox? = null
+    private var stretching: Table? = null
 
     /** The text box, when that's all that's picked. */
     fun singleText(content: PageContent): TextBox? {
@@ -123,6 +132,21 @@ class SelectionState {
         if (p.strokes.isNotEmpty() || p.notes.isNotEmpty() || p.masks.isNotEmpty()) return null
         val id = p.objects.singleOrNull() ?: return null
         return content.objects.firstOrNull { it.id == id } as? TextBox
+    }
+
+    /** The table, when that's all that's picked. */
+    fun singleTable(content: PageContent): Table? {
+        val p = picked
+        if (p.strokes.isNotEmpty() || p.notes.isNotEmpty() || p.masks.isNotEmpty()) return null
+        val id = p.objects.singleOrNull() ?: return null
+        return content.objects.firstOrNull { it.id == id } as? Table
+    }
+
+    /** Starts typing into one cell of [table]. */
+    fun startCell(pageId: String, table: Table, row: Int, column: Int) {
+        clear()
+        menuAt = null
+        text = TextEdit(pageId, table.cellBox(row, column), isNew = false, cell = TableCell(table.id, row, column))
     }
 
     fun select(pageId: String, picked: Picked, content: PageContent) {
@@ -185,7 +209,7 @@ class SelectionState {
     }
 
     fun updateText(box: TextBox) {
-        text = text?.let { TextEdit(it.pageId, box, it.isNew) }
+        text = text?.let { TextEdit(it.pageId, box, it.isNew, it.cell) }
     }
 
     /** Saves the text box being typed into, sized to its text, or drops it if it's empty. */
@@ -193,6 +217,20 @@ class SelectionState {
         val edit = text ?: return null
         text = null
         val box = edit.box
+        edit.cell?.let { cell ->
+            session.update(edit.pageId) { c ->
+                c.copy(objects = c.objects.map { o ->
+                    if (o !is Table || o.id != cell.tableId || cell.row >= o.rows || cell.column >= o.columns) return@map o
+                    val written = o.withCell(cell.row, cell.column, box.text.trimEnd()).copy(size = box.size)
+                    val need = (0 until written.columns).maxOf { col ->
+                        val b = written.cellBox(cell.row, col)
+                        if (b.text.isEmpty()) 0f else PagePainter.textLayout(b, resources).height.toFloat()
+                    } + 2 * Table.PAD
+                    written.withRowHeight(cell.row, maxOf(written.heights[cell.row], need))
+                })
+            }
+            return null
+        }
         if (box.text.isBlank()) {
             if (!edit.isNew) session.update(edit.pageId) { c -> c.copy(objects = c.objects.filter { it.id != box.id }) }
             return null
@@ -213,6 +251,8 @@ class SelectionState {
         preview = Affine()
         resized = null
         resizing = null
+        stretching = null
+        tableCell = null
         dragHandle = Handle.NONE
     }
 
@@ -223,6 +263,7 @@ class SelectionState {
         preview = Affine()
         resized = null
         resizing = if (handle == Handle.SIDE_LEFT || handle == Handle.SIDE_RIGHT) singleText(content) else null
+        stretching = if (handle.name.startsWith("SCALE_")) singleTable(content) else null
     }
 
     fun drag(to: Offset, resources: PageResources) {
@@ -235,6 +276,17 @@ class SelectionState {
                 .coerceAtLeast(min(from.width, max(from.size * 2, MIN_TEXT_WIDTH)))
             val height = PagePainter.textLayout(from.copy(width = width), resources).height.toFloat().coerceAtLeast(from.size)
             val next = from.resized(width, height, keepRight = left)
+            resized = next
+            bounds = Geometry.bounds(next)
+            return
+        }
+        stretching?.let { from ->
+            val (ax, ay) = anchor(box, dragHandle)
+            fun ratio(start: Float, now: Float, size: Float, least: Float) =
+                if (kotlin.math.abs(start) < 1f) 1f else (now / start).coerceIn(least / size, MAX_SCALE)
+            val sx = ratio(dragStart.x - ax, to.x - ax, from.width, from.columns * MIN_CELL)
+            val sy = ratio(dragStart.y - ay, to.y - ay, from.height, from.rows * MIN_CELL)
+            val next = from.transformed(Affine(a = sx, d = sy, e = ax - sx * ax, f = ay - sy * ay)).copy(size = from.size)
             resized = next
             bounds = Geometry.bounds(next)
             return
@@ -261,10 +313,11 @@ class SelectionState {
     fun endDrag(session: PageSession) {
         val page = pageId ?: return
         val t = preview
-        val box = resized?.takeIf { it != resizing }
+        val box = resized?.takeIf { it != resizing && it != stretching }
         dragHandle = Handle.NONE
         resized = null
         resizing = null
+        stretching = null
         if (box != null) {
             session.update(page) { c -> c.copy(objects = c.objects.map { if (it.id == box.id) box else it }) }
             return select(page, picked, session.content(page))
@@ -284,6 +337,9 @@ class SelectionState {
     private companion object {
         const val MIN_SCALE = 0.1f
         const val MAX_SCALE = 10f
+
+        /** Page points a table cell can be squeezed to. */
+        const val MIN_CELL = 12f
 
         /** Page points a text box can be narrowed to, unless its text is bigger. */
         const val MIN_TEXT_WIDTH = 24f

@@ -32,6 +32,7 @@ import net.mildhope.nxtes.data.Picture
 import net.mildhope.nxtes.data.Shape
 import net.mildhope.nxtes.data.ShapeKind
 import net.mildhope.nxtes.data.StickyNote
+import net.mildhope.nxtes.data.Table
 import net.mildhope.nxtes.data.TextAlignment
 import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.data.TextMark
@@ -88,6 +89,7 @@ class PagePainter {
                         is Shape -> drawShape(this, it)
                         is TextBox -> drawText(this, it, resources)
                         is Picture -> drawPicture(this, it, resources)
+                        is Table -> drawTable(this, it, resources)
                     }
                 }
             }
@@ -138,6 +140,28 @@ class PagePainter {
                 drawRect(box.x, box.y, box.x + box.width, box.y + box.height, fill)
             }
             withTranslation(box.x, box.y) { layout.draw(this) }
+        }
+    }
+
+    private fun drawTable(canvas: Canvas, table: Table, resources: PageResources) {
+        val right = table.x + table.width
+        val bottom = table.y + table.height
+        if (table.fill != 0) {
+            fill.color = table.fill
+            canvas.drawRect(table.x, table.y, right, table.top(1), fill)
+        }
+        line.color = table.color
+        line.strokeWidth = Table.LINE_WIDTH
+        line.pathEffect = null
+        for (r in 1 until table.rows) table.top(r).let { canvas.drawLine(table.x, it, right, it, line) }
+        for (c in 1 until table.columns) table.left(c).let { canvas.drawLine(it, table.y, it, bottom, line) }
+        canvas.drawRect(table.x, table.y, right, bottom, line)
+        for (r in 0 until table.rows) for (c in 0 until table.columns) {
+            if (table.cell(r, c).isEmpty()) continue
+            val box = table.cellBox(r, c)
+            canvas.withClip(table.left(c), table.top(r), table.left(c) + table.widths[c], table.top(r) + table.heights[r]) {
+                withTranslation(box.x, box.y) { textLayout(box, resources).draw(this) }
+            }
         }
     }
 

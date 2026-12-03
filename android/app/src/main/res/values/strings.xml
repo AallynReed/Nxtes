@@ -552,6 +552,13 @@
     <string name="table_columns">Columns</string>
     <string name="table_header">Colored header row</string>
     <string name="table_insert">Insert</string>
+    <string name="table_write">Write in a cell</string>
+    <string name="table_row_above">Add row above</string>
+    <string name="table_row_below">Add row below</string>
+    <string name="table_column_left">Add column left</string>
+    <string name="table_column_right">Add column right</string>
+    <string name="table_remove_row">Delete this row</string>
+    <string name="table_remove_column">Delete this column</string>
     <string name="notes_from_file">Make notes in this style…</string>
     <string name="notes_created">Created “%1$s”</string>
     <string name="smooth_ink">Smooth strokes</string>

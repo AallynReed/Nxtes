@@ -10,6 +10,7 @@ import net.mildhope.nxtes.data.Pen
 import net.mildhope.nxtes.data.Picture
 import net.mildhope.nxtes.data.Shape
 import net.mildhope.nxtes.data.StickyNote
+import net.mildhope.nxtes.data.Table
 import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.data.TextMark
 import net.mildhope.nxtes.page.PagePainter
@@ -125,6 +126,7 @@ object Geometry {
         is Shape -> o.xs to o.ys
         is TextBox -> corners(o.centerX, o.centerY, o.width, o.height, o.rotation)
         is Picture -> corners(o.cx, o.cy, o.width, o.height, o.rotation)
+        is Table -> floatArrayOf(o.x, o.x + o.width, o.x + o.width, o.x) to floatArrayOf(o.y, o.y, o.y + o.height, o.y + o.height)
     }
 
     fun bounds(o: PageObject): Box {
@@ -157,7 +159,7 @@ object Geometry {
         }
         val objects = content.objects.filter {
             val type = when (it) {
-                is Shape -> LassoType.SHAPE
+                is Shape, is Table -> LassoType.SHAPE
                 is TextBox -> LassoType.TEXT
                 is Picture -> LassoType.IMAGE
             }

@@ -51,12 +51,25 @@ enum InputTool {
   STYLUS = 3;
 }
 
-// Exactly one of shape, text and picture is set.
+// Exactly one of shape, text, picture and table is set.
 message PageObject {
   string id = 1;
   Shape shape = 2;
   TextBox text = 3;
   Picture picture = 4;
+  Table table = 5;
+}
+
+// Top-left at (x, y); cells hold each cell's text row by row; fill tints the first row (0 for none).
+message Table {
+  float x = 1;
+  float y = 2;
+  repeated float widths = 3;
+  repeated float heights = 4;
+  repeated string cells = 5;
+  fixed32 color = 6;
+  fixed32 fill = 7;
+  float size = 8;  // text size in points
 }
 
 enum ShapeKind {

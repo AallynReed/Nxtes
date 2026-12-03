@@ -52,6 +52,19 @@ object PageCodec {
         @ProtoNumber(2) val shape: WireShape? = null,
         @ProtoNumber(3) val text: WireText? = null,
         @ProtoNumber(4) val picture: WirePicture? = null,
+        @ProtoNumber(5) val table: WireTable? = null,
+    )
+
+    @Serializable
+    private class WireTable(
+        @ProtoNumber(1) val x: Float,
+        @ProtoNumber(2) val y: Float,
+        @ProtoNumber(3) @ProtoPacked val widths: List<Float> = emptyList(),
+        @ProtoNumber(4) @ProtoPacked val heights: List<Float> = emptyList(),
+        @ProtoNumber(5) val cells: List<String> = emptyList(),
+        @ProtoNumber(6) @ProtoType(ProtoIntegerType.FIXED) val color: Int,
+        @ProtoNumber(7) @ProtoType(ProtoIntegerType.FIXED) val fill: Int = 0,
+        @ProtoNumber(8) val size: Float = Table.DEFAULT_SIZE,
     )
 
     @Serializable
@@ -180,6 +193,7 @@ object PageCodec {
                 o.cropLeft, o.cropTop, o.cropRight, o.cropBottom, o.outline, o.sticker,
             ),
         )
+        is Table -> WireObject(o.id, table = WireTable(o.x, o.y, o.widths, o.heights, o.cells, o.color, o.fill, o.size))
     }
 
     /** Objects of a kind this version doesn't know are dropped. */
@@ -199,6 +213,11 @@ object PageCodec {
                 w.id, p.blob, p.cx, p.cy, p.width, p.height, p.rotation,
                 p.cropLeft, p.cropTop, p.cropRight, p.cropBottom, p.outline, p.sticker,
             )
+        }
+        w.table?.let { t ->
+            if (t.widths.isEmpty() || t.heights.isEmpty()) return null
+            val count = t.widths.size * t.heights.size
+            return Table(w.id, t.x, t.y, t.widths, t.heights, List(count) { t.cells.getOrElse(it) { "" } }, t.color, t.fill, t.size)
         }
         return null
     }

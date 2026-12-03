@@ -54,6 +54,8 @@ import java.util.UUID
 import net.mildhope.nxtes.page.importImage
 import net.mildhope.nxtes.page.cameraTarget
 import net.mildhope.nxtes.edit.TableBuilder
+import net.mildhope.nxtes.edit.TableCell
+import net.mildhope.nxtes.data.Table
 import net.mildhope.nxtes.edit.TableDialog
 import net.mildhope.nxtes.edit.Picked
 import net.mildhope.nxtes.edit.CropEditor
@@ -290,9 +292,9 @@ fun DocumentViewer(
             val (index, point) = viewport.visibleCenter(doc.pages)
             val page = doc.pages.getOrNull(index)
             if (page != null) {
-                val shapes = TableBuilder.build(rows, columns, point.x, point.y, page.width, page.height, color, header) { UUID.randomUUID().toString() }
-                ink.update(page.id) { it.copy(objects = it.objects + shapes) }
-                selection.select(page.id, Picked(objects = shapes.map { it.id }.toSet()), ink.content(page.id))
+                val table = TableBuilder.build(rows, columns, point.x, point.y, page.width, page.height, color, header, UUID.randomUUID().toString())
+                ink.update(page.id) { it.copy(objects = it.objects + table) }
+                selection.select(page.id, Picked(objects = setOf(table.id)), ink.content(page.id))
             }
         }, onDismiss = { addingTable = false })
     }
@@ -687,6 +689,8 @@ private fun EditMenus(
             if (box != null && single != null) {
                 MenuIcon(rememberVectorPainter(Icons.Default.Edit), stringResource(R.string.edit_text)) { selection.startText(single.id, box, isNew = false) }
             }
+            val table = single?.let { selection.singleTable(ink.content(it.id)) }
+            if (table != null && single != null) TableMenu(single.id, table, selection, ink)
             val note = actions.singleNote()
             if (note != null && single != null) {
                 MenuIcon(painterResource(R.drawable.ic_sticky_note), stringResource(R.string.edit_note)) { selection.startNote(ink, single.id, note, isNew = false) }
@@ -752,6 +756,33 @@ private fun EditMenus(
     items += stringResource(R.string.add_bookmark) to { addToDocument(bookmarkAdded) { addBookmark(doc.id, pageId, pageTitle) } }
     items += stringResource(R.string.add_outline) to { addToDocument(outlineAdded) { addOutline(doc.id, pageId, pageTitle) } }
     PageMenu(Rect(at, at), items)
+}
+
+/** Typing into the touched cell, and adding or taking away rows and columns next to it. */
+@Composable
+private fun TableMenu(pageId: String, table: Table, selection: SelectionState, ink: PageSession) {
+    val touched = selection.tableCell?.takeIf { it.tableId == table.id }
+    val row = (touched?.row ?: 0).coerceIn(0, table.rows - 1)
+    val column = (touched?.column ?: 0).coerceIn(0, table.columns - 1)
+    MenuIcon(rememberVectorPainter(Icons.Default.Edit), stringResource(R.string.table_write)) { selection.startCell(pageId, table, row, column) }
+    var open by remember { mutableStateOf(false) }
+    fun change(next: Table) {
+        open = false
+        ink.update(pageId) { c -> c.copy(objects = c.objects.map { if (it.id == table.id) next else it }) }
+        selection.select(pageId, selection.picked, ink.content(pageId))
+        selection.tableCell = TableCell(table.id, row.coerceAtMost(next.rows - 1), column.coerceAtMost(next.columns - 1))
+    }
+    Box {
+        MenuIcon(painterResource(R.drawable.ic_table), stringResource(R.string.table)) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.table_row_above)) }, onClick = { change(table.insertRow(row - 1)) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.table_row_below)) }, onClick = { change(table.insertRow(row)) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.table_column_left)) }, onClick = { change(table.insertColumn(column - 1)) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.table_column_right)) }, onClick = { change(table.insertColumn(column)) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.table_remove_row)) }, enabled = table.rows > 1, onClick = { change(table.removeRow(row)) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.table_remove_column)) }, enabled = table.columns > 1, onClick = { change(table.removeColumn(column)) })
+        }
+    }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
