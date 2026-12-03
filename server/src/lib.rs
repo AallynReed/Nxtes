@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod ai;
 pub mod auth;
 pub mod config;
 pub mod error;
@@ -71,6 +72,8 @@ pub fn app(state: AppState) -> Router {
         .route("/v1/shares/{id}", delete(shares::remove))
         .route("/s/{token}", get(shares::view))
         .route("/s/{token}/file.pdf", get(shares::file))
+        .route("/v1/ai/access", get(ai::access))
+        .route("/v1/ai/messages", post(ai::messages))
         .route("/v1/library", get(sync::library))
         .route("/v1/changes", get(sync::changes))
         .route("/v1/events", get(sync::events))

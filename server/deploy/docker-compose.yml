@@ -13,6 +13,10 @@ services:
       NXTES_SMTP_URL: smtp://host.docker.internal:25
       NXTES_MAIL_FROM: Nxtes <nxtes@mildhope.net>
       NXTES_DEFAULT_QUOTA_MB: "2048"
+    # NXTES_ANTHROPIC_API_KEY and NXTES_AI_EMAILS, kept out of the repository.
+    env_file:
+      - path: ai.env
+        required: false
     extra_hosts:
       - "host.docker.internal:host-gateway"
     read_only: true

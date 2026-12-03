@@ -21,6 +21,13 @@ pub struct Config {
     pub history_days: i64,
     /// Static files for the web viewer, such as `pdfjs/`; the viewer uses a CDN without them.
     pub assets_dir: Option<PathBuf>,
+    /// Turns on the AI chat; it's off without one.
+    pub anthropic_api_key: Option<String>,
+    pub anthropic_url: String,
+    /// The only accounts that may use the AI chat, by address; nobody when empty.
+    pub ai_emails: Vec<String>,
+    /// AI requests each user may make a day; 0 for no limit.
+    pub ai_daily_requests: i64,
 }
 
 /// Where the web viewer loads pdf.js from when the server has no copy of its own.
@@ -56,6 +63,17 @@ impl Config {
             max_blob_bytes: number("NXTES_MAX_BLOB_MB", 1024) as usize * 1024 * 1024,
             history_days: number("NXTES_HISTORY_DAYS", 30).max(0),
             assets_dir: var("NXTES_ASSETS").map(PathBuf::from),
+            anthropic_api_key: var("NXTES_ANTHROPIC_API_KEY"),
+            anthropic_url: var("NXTES_ANTHROPIC_URL")
+                .unwrap_or_else(|| "https://api.anthropic.com".into())
+                .trim_end_matches('/')
+                .to_string(),
+            ai_emails: var("NXTES_AI_EMAILS")
+                .unwrap_or_default()
+                .split(',')
+                .filter_map(crate::util::normalize_email)
+                .collect(),
+            ai_daily_requests: number("NXTES_AI_DAILY_REQUESTS", 300).max(0),
         }
     }
 
@@ -74,6 +92,10 @@ impl Config {
             max_blob_bytes: 4 * 1024 * 1024,
             history_days: 30,
             assets_dir: None,
+            anthropic_api_key: None,
+            anthropic_url: "http://127.0.0.1:9".into(),
+            ai_emails: Vec::new(),
+            ai_daily_requests: 0,
         }
     }
 

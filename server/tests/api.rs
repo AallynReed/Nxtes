@@ -932,3 +932,125 @@ async fn sqlite_keeps_temp_files_in_memory() {
         assert_eq!(mode, 2);
     }
 }
+
+/// A stand-in for Claude that answers with a short event stream and keeps what it was sent.
+async fn fake_claude() -> (
+    String,
+    std::sync::Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+) {
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let kept = seen.clone();
+    let app = Router::new().route(
+        "/v1/messages",
+        axum::routing::post(
+            move |headers: axum::http::HeaderMap, body: axum::Json<Value>| async move {
+                let key = headers["x-api-key"].to_str().unwrap().to_string();
+                kept.lock().unwrap().push((key, body.0));
+                (
+                    [("content-type", "text/event-stream")],
+                    "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+                )
+            },
+        ),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (url, seen)
+}
+
+#[tokio::test]
+async fn ai_chat_goes_through_the_servers_key_and_daily_limit() {
+    let (url, seen) = fake_claude().await;
+    let off = Server::new().await;
+    let token = off.signed_in("a@example.com").await;
+    let chat = json!({
+        "system": "Help.",
+        "messages": [{ "role": "user", "content": "Hi" }],
+        "tools": [{ "name": "go_to_page", "description": "Turns the page.", "input_schema": { "type": "object" } }],
+    });
+    assert_eq!(
+        off.call("POST", "/v1/ai/messages", Some(&token), Some(chat.clone()))
+            .await
+            .0,
+        StatusCode::SERVICE_UNAVAILABLE
+    );
+
+    let s = Server::with(|c| {
+        c.anthropic_api_key = Some("sk-test".into());
+        c.anthropic_url = url;
+        c.ai_daily_requests = 2;
+        c.ai_emails = vec!["b@example.com".into()];
+    })
+    .await;
+    let other = s.signed_in("c@example.com").await;
+    assert_eq!(
+        s.call("GET", "/v1/ai/access", Some(&other), None).await.1["allowed"],
+        false
+    );
+    assert_eq!(
+        s.call("POST", "/v1/ai/messages", Some(&other), Some(chat.clone()))
+            .await
+            .1["error"],
+        "ai_not_allowed"
+    );
+    assert_eq!(
+        s.call("POST", "/v1/ai/messages", None, Some(chat.clone()))
+            .await
+            .0,
+        StatusCode::UNAUTHORIZED
+    );
+    let token = s.signed_in("b@example.com").await;
+    let (status, body) = s
+        .raw(
+            "POST",
+            "/v1/ai/messages",
+            &token,
+            chat.to_string().into_bytes(),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNSUPPORTED_MEDIA_TYPE, "{body:?}");
+    let req = Request::builder()
+        .method("POST")
+        .uri("/v1/ai/messages")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "application/json")
+        .body(Body::from(chat.to_string()))
+        .unwrap();
+    let res = s.app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(res.headers()["content-type"], "text/event-stream");
+    let text = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(String::from_utf8_lossy(&text).contains("message_stop"));
+    {
+        let seen = seen.lock().unwrap();
+        let (key, sent) = &seen[0];
+        assert_eq!(key, "sk-test");
+        assert_eq!(sent["model"], "claude-opus-5-5");
+        assert_eq!(sent["stream"], true);
+        assert_eq!(sent["tools"][0]["name"], "go_to_page");
+    }
+
+    let server_tool = json!({
+        "system": "Help.",
+        "messages": [{ "role": "user", "content": "Hi" }],
+        "tools": [{ "type": "web_search_20260209", "name": "web_search" }],
+    });
+    assert_eq!(
+        s.call("POST", "/v1/ai/messages", Some(&token), Some(server_tool))
+            .await
+            .0,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        s.call("POST", "/v1/ai/messages", Some(&token), Some(chat.clone()))
+            .await
+            .0,
+        StatusCode::OK
+    );
+    let (status, body) = s
+        .call("POST", "/v1/ai/messages", Some(&token), Some(chat))
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(body["error"], "ai_limit");
+}

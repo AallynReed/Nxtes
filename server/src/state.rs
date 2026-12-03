@@ -18,6 +18,7 @@ pub struct AppState {
     pub db: SqlitePool,
     pub mailer: Mailer,
     pub events: Events,
+    pub http: reqwest::Client,
 }
 
 impl AppState {
@@ -45,11 +46,18 @@ impl AppState {
             .await
             .map_err(|e| format!("migration failed: {e}"))?;
         let mailer = Mailer::new(&config)?;
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let http = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(20))
+            .build()
+            .map_err(|e| format!("can't make the HTTP client: {e}"))?;
         Ok(AppState {
             config: Arc::new(config),
             db,
             mailer,
             events: Events::default(),
+            http,
         })
     }
 }
