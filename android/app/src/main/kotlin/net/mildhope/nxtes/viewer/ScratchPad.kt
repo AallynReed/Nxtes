@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,10 +74,8 @@ fun ScratchPad(documentId: String, tools: ToolState, resources: PageResources, o
         )
     }
     DisposableEffect(ink) { onDispose { app.scope.launch { ink.flush() } } }
-    val pages = remember { listOf(Page(PAGE_ID, PAGE_WIDTH, PAGE_HEIGHT)) }
     val viewport = remember(documentId) { ViewportState() }
     val selection = remember(documentId) { SelectionState() }
-    val renderer = remember { PageRenderer { _, bitmap, left, top, width, height -> drawSquares(bitmap, left, top, width, height) } }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -97,11 +96,17 @@ fun ScratchPad(documentId: String, tools: ToolState, resources: PageResources, o
         h = h.coerceIn(minSize, areaH)
         x = x.coerceIn(0f, (areaW - w).coerceAtLeast(0f))
         y = y.coerceIn(0f, (areaH - h).coerceAtLeast(0f))
-        val shape = RoundedCornerShape(16.dp)
+        var full by rememberSaveable { mutableStateOf(false) }
+        val shownW = if (full) areaW else w
+        val shownH = if (full) areaH else h
+        val pageWidth = (with(density) { shownW.toDp().value } * POINTS_PER_DP / WIDTH_STEP).roundToInt().coerceAtLeast(1) * WIDTH_STEP
+        val pages = remember(pageWidth) { listOf(Page(PAGE_ID, pageWidth, PAGE_HEIGHT)) }
+        val renderer = remember(pageWidth) { PageRenderer { _, bitmap, left, top, width, height -> drawSquares(bitmap, left, top, width, height, pageWidth) } }
+        val shape = RoundedCornerShape(if (full) 0.dp else 16.dp)
         Column(
             Modifier
-                .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-                .size(with(density) { w.toDp() }, with(density) { h.toDp() })
+                .offset { if (full) IntOffset.Zero else IntOffset(x.roundToInt(), y.roundToInt()) }
+                .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
                 .shadow(12.dp, shape)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surface)
@@ -112,7 +117,8 @@ fun ScratchPad(documentId: String, tools: ToolState, resources: PageResources, o
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .pointerInput(Unit) {
+                    .pointerInput(full) {
+                        if (full) return@pointerInput
                         detectDragGestures { change, drag ->
                             change.consume()
                             x += drag.x
@@ -124,6 +130,9 @@ fun ScratchPad(documentId: String, tools: ToolState, resources: PageResources, o
                 Text(stringResource(R.string.scratch_pad), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = { ink.undo() }, enabled = ink.canUndo) { Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.undo)) }
                 IconButton(onClick = { ink.update(PAGE_ID) { PageContent() } }) { Icon(Icons.Default.Delete, stringResource(R.string.scratch_clear)) }
+                IconButton(onClick = { full = !full }) {
+                    Icon(painterResource(R.drawable.ic_fullscreen), stringResource(R.string.scratch_maximize), tint = if (full) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                }
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, stringResource(R.string.close)) }
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -139,10 +148,10 @@ fun ScratchPad(documentId: String, tools: ToolState, resources: PageResources, o
                     onPageCounter = {},
                     modifier = Modifier.fillMaxSize(),
                 )
-                Box(
+                if (!full) Box(
                     Modifier
                         .align(Alignment.BottomEnd)
-                        .size(28.dp)
+                        .size(44.dp)
                         .pointerInput(Unit) {
                             detectDragGestures { change, drag ->
                                 change.consume()
@@ -151,7 +160,7 @@ fun ScratchPad(documentId: String, tools: ToolState, resources: PageResources, o
                             }
                         },
                 ) {
-                    Icon(painterResource(R.drawable.ic_resize), null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.align(Alignment.Center).size(18.dp))
+                    Icon(painterResource(R.drawable.ic_resize), null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.align(Alignment.Center).size(26.dp))
                 }
             }
         }
@@ -160,11 +169,11 @@ fun ScratchPad(documentId: String, tools: ToolState, resources: PageResources, o
 
 private val squares = Paint().apply { color = 0xFFE3EAF2.toInt(); strokeWidth = 1f }
 
-private fun drawSquares(bitmap: android.graphics.Bitmap, left: Int, top: Int, width: Int, height: Int) {
+private fun drawSquares(bitmap: android.graphics.Bitmap, left: Int, top: Int, width: Int, height: Int, pageWidth: Float) {
     try {
         val canvas = Canvas(bitmap)
         canvas.drawColor(android.graphics.Color.WHITE)
-        val step = width / PAGE_WIDTH * SQUARE
+        val step = width / pageWidth * SQUARE
         var gx = left + step
         while (gx < left + width) {
             canvas.drawLine(gx, 0f, gx, bitmap.height.toFloat(), squares)
@@ -181,7 +190,8 @@ private fun drawSquares(bitmap: android.graphics.Bitmap, left: Int, top: Int, wi
 }
 
 private const val PAGE_ID = "scratch"
-private const val PAGE_WIDTH = 400f
-private const val PAGE_HEIGHT = 1200f
+private const val PAGE_HEIGHT = 3000f
+private const val POINTS_PER_DP = 0.75f
+private const val WIDTH_STEP = 40f
 private const val SQUARE = 20f
 private val MIN_SIZE = 220.dp

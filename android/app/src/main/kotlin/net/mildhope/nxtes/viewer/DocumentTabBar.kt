@@ -22,7 +22,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,15 +56,51 @@ fun DocumentTabBar(
     onClose: (String) -> Unit,
     onCloseOthers: (String) -> Unit,
     onCloseAll: () -> Unit,
+    onSwap: (id: String, otherId: String) -> Unit = { _, _ -> },
 ) {
     var listOpen by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<String?>(null) }
     val divider = MaterialTheme.colorScheme.outlineVariant
+    var dragId by remember { mutableStateOf<String?>(null) }
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var tabWidth by remember { mutableFloatStateOf(1f) }
+    val current by rememberUpdatedState(tabs)
     Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
         Row(Modifier.fillMaxWidth().height(38.dp)) {
-            tabs.forEach { doc ->
+            tabs.forEach { doc -> key(doc.id) {
                 val active = doc.id == activeId
-                Box(Modifier.weight(1f).fillMaxHeight().combinedClickable(onClick = { onSelect(doc.id) }, onLongClick = { menuFor = doc.id })) {
+                val dragged = dragId == doc.id
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .onSizeChanged { tabWidth = it.width.toFloat().coerceAtLeast(1f) }
+                        .zIndex(if (dragged) 1f else 0f)
+                        .graphicsLayer { translationX = if (dragged) dragX else 0f }
+                        .background(if (dragged) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                        .pointerInput(doc.id) {
+                            detectHorizontalDragGestures(
+                                onDragStart = {
+                                    dragId = doc.id
+                                    dragX = 0f
+                                },
+                                onDragEnd = { dragId = null },
+                                onDragCancel = { dragId = null },
+                            ) { change, dx ->
+                                change.consume()
+                                dragX += dx
+                                val i = current.indexOfFirst { it.id == doc.id }
+                                if (dragX > tabWidth / 2 && i in 0 until current.lastIndex) {
+                                    onSwap(doc.id, current[i + 1].id)
+                                    dragX -= tabWidth
+                                } else if (dragX < -tabWidth / 2 && i > 0) {
+                                    onSwap(doc.id, current[i - 1].id)
+                                    dragX += tabWidth
+                                }
+                            }
+                        }
+                        .combinedClickable(onClick = { onSelect(doc.id) }, onLongClick = { menuFor = doc.id }),
+                ) {
                     DropdownMenu(expanded = menuFor == doc.id, onDismissRequest = { menuFor = null }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.close_tab)) }, onClick = {
                             menuFor = null
@@ -96,7 +140,7 @@ fun DocumentTabBar(
                     }
                     Box(Modifier.align(Alignment.CenterEnd).width(1.dp).height(20.dp).background(divider))
                 }
-            }
+            } }
             Box(Modifier.width(64.dp).fillMaxHeight()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

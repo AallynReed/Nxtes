@@ -138,6 +138,7 @@ fun DocumentViewer(
     onCloseTab: (String) -> Unit,
     onCloseOtherTabs: (String) -> Unit,
     onCloseAllTabs: () -> Unit,
+    onMoveTab: (id: String, otherId: String) -> Unit,
     onOpenDocument: (id: String, pageIndex: Int) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -470,7 +471,7 @@ fun DocumentViewer(
                     )
                 },
             )
-            if (!app.view.hideTabs) DocumentTabBar(tabs, doc.id, onSelectTab, onCloseTab, onCloseOtherTabs, onCloseAllTabs)
+            if (!app.view.hideTabs) DocumentTabBar(tabs, doc.id, onSelectTab, onCloseTab, onCloseOtherTabs, onCloseAllTabs, onMoveTab)
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 PageCanvas(
                     pages = doc.pages,
@@ -775,6 +776,8 @@ private fun TableMenu(pageId: String, table: Table, selection: SelectionState, i
         selection.select(pageId, selection.picked, ink.content(pageId))
         selection.tableCell = TableCell(table.id, row.coerceAtMost(next.rows - 1), column.coerceAtMost(next.columns - 1))
     }
+    net.mildhope.nxtes.edit.ColorDot(Color(table.color), stringResource(R.string.table_line_color), allowNone = false) { change(table.copy(color = it)) }
+    net.mildhope.nxtes.edit.ColorDot(if (table.fill == 0) null else Color(table.fill), stringResource(R.string.table_header_color), allowNone = true) { change(table.copy(fill = it)) }
     Box {
         MenuIcon(painterResource(R.drawable.ic_table), stringResource(R.string.table)) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

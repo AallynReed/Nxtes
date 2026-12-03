@@ -125,6 +125,11 @@ private fun NxtesRoot(openRequests: MutableStateFlow<String?>) {
                 tabIds = listOf(id)
                 documentId = id
             },
+            onMoveTab = { id, otherId ->
+                val a = tabIds.indexOf(id)
+                val b = tabIds.indexOf(otherId)
+                if (a >= 0 && b >= 0) tabIds = tabIds.toMutableList().apply { this[a] = otherId; this[b] = id }
+            },
             onCloseAllTabs = {
                 viewports.clear()
                 tabIds = emptyList()
