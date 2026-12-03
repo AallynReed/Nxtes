@@ -98,11 +98,12 @@ fun ItemGrid(
     modifier: Modifier = Modifier,
     recents: List<Document> = emptyList(),
     sectioned: Boolean = false,
+    onSelect: ((LibraryItem) -> Unit)? = null,
 ) {
     if (listView) {
         LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)) {
             items(items, key = { it.id }) { item ->
-                ItemRow(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item))
+                ItemRow(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item), onSelect?.let { select -> { select(item) } })
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
@@ -116,7 +117,7 @@ fun ItemGrid(
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            val cell: @Composable (LibraryItem) -> Unit = { item -> ItemCell(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item)) }
+            val cell: @Composable (LibraryItem) -> Unit = { item -> ItemCell(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item), onSelect?.let { select -> { select(item) } }) }
             if (recents.isNotEmpty() && selection == null) {
                 item(key = "recents-heading", span = { GridItemSpan(maxLineSpan) }) { ShelfHeading(stringResource(R.string.recents)) }
                 item(key = "recents", span = { GridItemSpan(maxLineSpan) }) { RecentShelf(recents, onClick) }
@@ -135,12 +136,12 @@ fun ItemGrid(
 
 /** [selected] is null outside selection mode, -1 when not selected, else the selection order. */
 @Composable
-private fun ItemCell(item: LibraryItem, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>) {
-    if (item is Folder) return FolderCard(item, info, selected, onClick, onFavorite, actions)
+private fun ItemCell(item: LibraryItem, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>, onSelect: (() -> Unit)? = null) {
+    if (item is Folder) return FolderCard(item, info, selected, onClick, onFavorite, actions, onSelect)
     var menuOpen by remember { mutableStateOf(false) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = if (selected == null) ({ menuOpen = true }) else null),
+        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = if (selected == null) (onSelect ?: { menuOpen = true }) else null),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.8f).padding(8.dp), contentAlignment = Alignment.BottomCenter) {
             ItemPreview(item)
@@ -167,7 +168,7 @@ private fun ItemCell(item: LibraryItem, info: String, selected: Int?, onClick: (
 
 /** A folder as a soft card tinted with its color: the icon, the name and how much is inside. */
 @Composable
-private fun FolderCard(folder: Folder, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>) {
+private fun FolderCard(folder: Folder, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>, onSelect: (() -> Unit)? = null) {
     var menuOpen by remember { mutableStateOf(false) }
     val tint = Color(folder.color ?: DEFAULT_FOLDER_COLOR)
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -180,7 +181,7 @@ private fun FolderCard(folder: Folder, info: String, selected: Int?, onClick: ()
             .aspectRatio(1.15f)
             .clip(shape)
             .background(card)
-            .combinedClickable(onClick = onClick, onLongClick = if (selected == null) ({ menuOpen = true }) else null)
+            .combinedClickable(onClick = onClick, onLongClick = if (selected == null) (onSelect ?: { menuOpen = true }) else null)
             .padding(14.dp),
     ) {
         Icon(painterResource(R.drawable.ic_folder), null, tint = ink.copy(alpha = 0.85f), modifier = Modifier.size(44.dp).align(Alignment.TopStart))
@@ -239,7 +240,7 @@ private fun RecentShelf(documents: List<Document>, onClick: (LibraryItem) -> Uni
 }
 
 @Composable
-private fun ItemRow(item: LibraryItem, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>) {
+private fun ItemRow(item: LibraryItem, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>, onSelect: (() -> Unit)? = null) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -247,7 +248,7 @@ private fun ItemRow(item: LibraryItem, info: String, selected: Int?, onClick: ()
         modifier = Modifier
             .fillMaxWidth()
             .height(72.dp)
-            .combinedClickable(onClick = onClick, onLongClick = if (selected == null) ({ menuOpen = true }) else null),
+            .combinedClickable(onClick = onClick, onLongClick = if (selected == null) (onSelect ?: { menuOpen = true }) else null),
     ) {
         if (selected != null) SelectionMark(selected)
         Box(Modifier.width(40.dp).height(52.dp), contentAlignment = Alignment.Center) { ItemPreview(item) }

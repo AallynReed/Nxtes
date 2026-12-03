@@ -341,7 +341,10 @@ private fun MainPane(
                             TextButton(onClick = { dialog = LibraryDialog.EmptyTrash }) { Text(stringResource(R.string.empty_trash)) }
                         }
                         if (items.isNotEmpty()) {
-                            IconButton(onClick = { selecting = true }) { Icon(Icons.Outlined.CheckCircle, stringResource(R.string.select)) }
+                            TextButton(onClick = { selecting = true }) {
+                                Icon(Icons.Outlined.CheckCircle, null, Modifier.size(20.dp))
+                                Text(stringResource(R.string.select), Modifier.padding(start = 6.dp))
+                            }
                         }
                     }
                 }
@@ -406,6 +409,10 @@ private fun MainPane(
                     modifier = Modifier.weight(1f),
                     recents = if (showsFolder && folder == null && filter == KindFilter.ALL) library.recents().take(RECENT_SHELF) else emptyList(),
                     sectioned = !searching,
+                    onSelect = { item ->
+                        selecting = true
+                        selection = listOf(item.id)
+                    },
                 )
             }
         }
