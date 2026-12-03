@@ -1,4 +1,4 @@
-pub const EN: &str = r#"<p class="meta">Last updated 18 October 2026 · <a href="/privacy/pt">Português</a></p>
+pub const EN: &str = r#"<p class="meta">Last updated 3 December 2026 · <a href="/privacy/pt">Português</a></p>
 <p>Nxtes is a handwriting and PDF app made by Aallyn, an independent developer in Portugal. This policy covers the Nxtes Android app and the sync server at nxtes.mildhope.net. Questions go to <a href="mailto:nxtes@mildhope.net">nxtes@mildhope.net</a>.</p>
 
 <h2>Without an account</h2>
@@ -6,6 +6,12 @@ pub const EN: &str = r#"<p class="meta">Last updated 18 October 2026 · <a href=
 
 <h2>Handwriting recognition</h2>
 <p>Turning writing into text uses Google's ML Kit, which runs on your device: your writing isn't sent anywhere. The first time you use it, the app downloads the recognition model for your language from Google, and ML Kit sends Google basic diagnostics such as the configured language, device and app details and performance data, as described in <a href="https://developers.google.com/ml-kit/android-data-disclosure">Google's ML Kit disclosure</a>.</p>
+
+<h2>Update check</h2>
+<p>When the app starts, it asks GitHub for the latest Nxtes release so it can tell you about new versions. The request carries no account or document data; GitHub sees your IP address, as described in <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+
+<h2>Assistant</h2>
+<p>The assistant is only available to accounts the server's operator has allowed. When you use it, your chat messages and the parts of your documents it reads (text, recognised handwriting and to-dos) go through the sync server to Anthropic, which runs the Claude model that writes the replies. Anthropic handles that data under its <a href="https://www.anthropic.com/legal/privacy">privacy policy</a> and commercial terms. The sync server doesn't keep the conversation; it only counts how many requests each account makes a day.</p>
 
 <h2>Sync accounts</h2>
 <p>Sync is optional. If you create an account, the server stores:</p>
@@ -30,7 +36,7 @@ pub const EN: &str = r#"<p class="meta">Last updated 18 October 2026 · <a href=
 <h2>Changes</h2>
 <p>If this policy changes, the new version is posted here with a new date.</p>"#;
 
-pub const PT: &str = r#"<p class="meta">Última atualização a 18 de outubro de 2026 · <a href="/privacy">English</a></p>
+pub const PT: &str = r#"<p class="meta">Última atualização a 3 de dezembro de 2026 · <a href="/privacy">English</a></p>
 <p>O Nxtes é uma app de escrita à mão e PDF feita por Aallyn, um programador independente em Portugal. Esta política abrange a app Nxtes para Android e o servidor de sincronização em nxtes.mildhope.net. Questões para <a href="mailto:nxtes@mildhope.net">nxtes@mildhope.net</a>.</p>
 
 <h2>Sem conta</h2>
@@ -38,6 +44,12 @@ pub const PT: &str = r#"<p class="meta">Última atualização a 18 de outubro de
 
 <h2>Reconhecimento de escrita</h2>
 <p>Converter escrita em texto usa o ML Kit da Google, que funciona no seu dispositivo: a sua escrita não é enviada para lado nenhum. Na primeira utilização, a app transfere da Google o modelo de reconhecimento do seu idioma, e o ML Kit envia à Google diagnósticos básicos, como o idioma configurado, dados do dispositivo e da app e dados de desempenho, conforme descrito na <a href="https://developers.google.com/ml-kit/android-data-disclosure">divulgação do ML Kit da Google</a>.</p>
+
+<h2>Verificação de atualizações</h2>
+<p>Quando a app abre, pergunta ao GitHub qual é a versão mais recente do Nxtes para o avisar de novas versões. O pedido não leva dados da conta nem dos documentos; o GitHub vê o seu endereço IP, conforme descrito na <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">declaração de privacidade do GitHub</a>.</p>
+
+<h2>Assistente</h2>
+<p>O assistente só está disponível para as contas que o operador do servidor autorizou. Quando o usa, as suas mensagens e as partes dos documentos que ele lê (texto, escrita reconhecida e tarefas) passam pelo servidor de sincronização até à Anthropic, que corre o modelo Claude que escreve as respostas. A Anthropic trata esses dados segundo a sua <a href="https://www.anthropic.com/legal/privacy">política de privacidade</a> e termos comerciais. O servidor de sincronização não guarda a conversa; apenas conta quantos pedidos cada conta faz por dia.</p>
 
 <h2>Contas de sincronização</h2>
 <p>A sincronização é opcional. Se criar uma conta, o servidor guarda:</p>
