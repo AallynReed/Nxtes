@@ -1,11 +1,12 @@
 package net.mildhope.nxtes.library
 
 import android.net.Uri
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import net.mildhope.nxtes.ui.ThemeMode
-import net.mildhope.nxtes.ui.Accent
+import net.mildhope.nxtes.ui.AppTheme
 import net.mildhope.nxtes.nxtes
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.FilterChip
@@ -90,24 +91,29 @@ private fun ThemeSetting() {
         }
     }
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-        Accent.entries.forEach { accent ->
-            val color = if (dark) accent.dark else accent.light
-            val selected = theme.accent == accent
-            val label = stringResource(accent.label)
-            Box(
-                contentAlignment = Alignment.Center,
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+        AppTheme.entries.forEach { option ->
+            val tones = if (dark) option.dark else option.light
+            val selected = theme.theme == option
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(color)
-                    .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                    .selectable(selected = selected, role = Role.RadioButton) { theme.updateAccent(accent) }
-                    .semantics { contentDescription = label },
+                    .clip(RoundedCornerShape(12.dp))
+                    .selectable(selected = selected, role = Role.RadioButton) { theme.updateTheme(option) }
+                    .padding(4.dp),
             ) {
-                if (accent == Accent.CLASSIC) {
-                    Box(Modifier.size(14.dp).clip(CircleShape).background(if (dark) Accent.CLASSIC.light else Accent.CLASSIC.dark))
+                Box(
+                    contentAlignment = Alignment.BottomEnd,
+                    modifier = Modifier
+                        .size(64.dp, 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(tones.page))
+                        .border(if (selected) 3.dp else 1.dp, if (selected) Color(tones.accent) else MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp)),
+                ) {
+                    Box(Modifier.padding(start = 8.dp, top = 8.dp).fillMaxSize().clip(RoundedCornerShape(topStart = 6.dp)).background(Color(tones.surface)))
+                    Box(Modifier.padding(6.dp).size(14.dp).clip(CircleShape).background(Color(tones.accent)))
                 }
+                Text(stringResource(option.label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import net.mildhope.nxtes.data.LibraryStore
 import net.mildhope.nxtes.page.decodeImage
 import net.mildhope.nxtes.page.keepBitmap
+import net.mildhope.nxtes.ui.AppTheme
 import java.io.File
 import kotlin.math.max
 
@@ -41,7 +42,16 @@ object Covers {
         0xFFF6D365 to 0xFFFDA085, 0xFF5EE7DF to 0xFFB490CA, 0xFFFFECD2 to 0xFFFCB69F, 0xFF434343 to 0xFF000000,
     ).map { (top, bottom) -> Cover(top.toInt(), bottom.toInt()) }
 
-    val all = solid + gradients
+    /** Each theme's covers, after the built-in ones so stored indices keep pointing at the same cover. */
+    private val themed = AppTheme.entries.associateWith { theme -> theme.covers.map { (top, bottom) -> Cover(top.toInt(), bottom.toInt()) } }
+
+    val all = solid + gradients + AppTheme.entries.flatMap { themed.getValue(it) }
+
+    /** The indices in [all] of [theme]'s covers. */
+    fun indicesOf(theme: AppTheme): IntRange {
+        val start = solid.size + gradients.size + AppTheme.entries.takeWhile { it != theme }.sumOf { it.covers.size }
+        return start until start + theme.covers.size
+    }
 
     fun get(index: Int?): Cover? = index?.let(all::getOrNull)
 

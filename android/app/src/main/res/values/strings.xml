@@ -505,14 +505,12 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="accent_classic">Classic</string>
-    <string name="accent_blue">Blue</string>
-    <string name="accent_lilac">Lilac</string>
-    <string name="accent_pink">Pink</string>
-    <string name="accent_red">Red</string>
-    <string name="accent_orange">Orange</string>
-    <string name="accent_green">Green</string>
-    <string name="accent_teal">Teal</string>
+    <string name="theme_classic">Classic</string>
+    <string name="theme_latte">Latte</string>
+    <string name="theme_blush">Blush</string>
+    <string name="theme_sage">Sage</string>
+    <string name="theme_lilac">Lilac</string>
+    <string name="covers_theme">Theme covers</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>

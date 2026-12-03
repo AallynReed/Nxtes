@@ -197,6 +197,7 @@ fun NoteSettingsDialog(
         }
     }
 
+    val themeCovers = Covers.indicesOf(LocalContext.current.nxtes.theme.theme)
     val firstPage: @Composable (Modifier) -> Unit = noCover ?: { ChoiceThumb(picked, templates, it) }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { addTemplate(it, image = true) }
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { addTemplate(it, image = false) }
@@ -271,6 +272,7 @@ fun NoteSettingsDialog(
                             )
                         }
                         SettingsTab.COVER -> coverSections(
+                            themeCovers = themeCovers,
                             cover = pickedCover,
                             images = listOfNotNull(CoverPick.CurrentImage.takeIf { coverImage != null }, newImage?.let { CoverPick.NewImage(it) }),
                             noCover = firstPage,
@@ -484,6 +486,7 @@ private fun AddTemplateTile(onAddImage: () -> Unit, onAddPdf: () -> Unit) {
 }
 
 private fun LazyListScope.coverSections(
+    themeCovers: IntRange,
     cover: CoverPick,
     images: List<CoverPick>,
     noCover: @Composable (Modifier) -> Unit,
@@ -497,6 +500,18 @@ private fun LazyListScope.coverSections(
             AddTile(stringResource(R.string.cover_from_image), onAddImage)
             images.forEach { image ->
                 PickItem(null, cover == image, ITEM_SHORT, { onPick(image) }) { art(image, it.aspectRatio(Covers.RATIO)) }
+            }
+        }
+    }
+    val theme = themeCovers
+    if (!theme.isEmpty()) {
+        item(key = "theme") {
+            SectionHeading(stringResource(R.string.covers_theme))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                theme.forEach { i ->
+                    val pick = CoverPick.Generated(i)
+                    PickItem(null, cover == pick, ITEM_SHORT, { onPick(pick) }) { art(pick, it.aspectRatio(Covers.RATIO)) }
+                }
             }
         }
     }

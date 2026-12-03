@@ -31,7 +31,7 @@ class Palettes(
         private set
 
     /** The saved palette choosers open on, or null for each chooser's own colors. */
-    var shownId by mutableStateOf(initial.shown?.takeIf { id -> initial.saved.any { it.id == id } })
+    var shownId by mutableStateOf(initial.shown?.takeIf { id -> id == THEME || initial.saved.any { it.id == id } })
         private set
 
     val shown: Palette? get() = saved.find { it.id == shownId }
@@ -68,9 +68,12 @@ class Palettes(
 
     private fun save() = store(json.encodeToString(PaletteState(saved, shownId)))
 
-    private companion object {
-        val json = Json { ignoreUnknownKeys = true }
+    companion object {
+        /** [shownId] for the app theme's colors. */
+        const val THEME = "theme"
 
-        fun opaque(color: Int) = color or 0xFF000000.toInt()
+        private val json = Json { ignoreUnknownKeys = true }
+
+        private fun opaque(color: Int) = color or 0xFF000000.toInt()
     }
 }

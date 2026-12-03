@@ -68,6 +68,9 @@ private val SWATCH = 30.dp
 fun ColorChooser(color: Int, builtIn: List<Int>, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val palettes = LocalContext.current.nxtes.palettes
     val shown = palettes.shown
+    val appTheme = LocalContext.current.nxtes.theme.theme
+    val themeColors = appTheme.colors.map { it.toInt() }
+    val themeShown = palettes.shownId == Palettes.THEME && themeColors.isNotEmpty()
     val current = color or OPAQUE
     var custom by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Palette?>(null) }
@@ -76,7 +79,10 @@ fun ColorChooser(color: Int, builtIn: List<Int>, onPick: (Int) -> Unit, modifier
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = shown == null, onClick = { palettes.show(null) }, label = { Text(stringResource(R.string.palette_basic)) })
+                if (themeColors.isNotEmpty()) {
+                    FilterChip(selected = themeShown, onClick = { palettes.show(Palettes.THEME) }, label = { Text(stringResource(appTheme.label)) })
+                }
+                FilterChip(selected = shown == null && !themeShown, onClick = { palettes.show(null) }, label = { Text(stringResource(R.string.palette_basic)) })
                 palettes.saved.forEach { palette ->
                     FilterChip(selected = shown?.id == palette.id, onClick = { palettes.show(palette.id) }, label = { Text(palette.name) })
                 }
@@ -85,7 +91,7 @@ fun ColorChooser(color: Int, builtIn: List<Int>, onPick: (Int) -> Unit, modifier
             if (shown != null) PaletteMenu(onRename = { renaming = shown }, onDelete = { palettes.delete(shown.id) })
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val swatches = shown?.colors ?: builtIn.map { it or OPAQUE }
+            val swatches = shown?.colors ?: if (themeShown) themeColors else builtIn.map { it or OPAQUE }
             swatches.forEach { swatch ->
                 Box(
                     Modifier
