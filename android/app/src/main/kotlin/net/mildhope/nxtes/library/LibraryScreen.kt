@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -192,6 +193,7 @@ private fun MainPane(
     wide: Boolean,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val prefs = context.nxtes.libraryPrefs
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
@@ -233,7 +235,7 @@ private fun MainPane(
         val source = notesSource ?: return@rememberLauncherForActivityResult
         if (uri != null) scope.launch {
             runLibraryAction(context) { createNotes(context, source, uri, context.nxtes.assets::typeface) }
-                ?.let { Toast.makeText(context, context.getString(R.string.notes_created, it.title), Toast.LENGTH_LONG).show() }
+                ?.let { Toast.makeText(context, resources.getString(R.string.notes_created, it.title), Toast.LENGTH_LONG).show() }
         }
     }
     val flexcilPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
