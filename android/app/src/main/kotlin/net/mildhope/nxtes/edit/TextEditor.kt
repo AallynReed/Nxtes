@@ -64,6 +64,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -142,9 +144,15 @@ fun TextEditor(
     )
     val words = remember(box.wordSpacing, box.letterSpacing) { WordSpacing(box.letterSpacing + box.wordSpacing) }
     val widthPx = (box.width * k).roundToInt().coerceAtLeast(1)
+    var field by remember(box.id) { mutableStateOf(TextFieldValue(box.text, TextRange(box.text.length))) }
+    if (field.text != box.text) field = TextFieldValue(box.text, TextRange(box.text.length))
+    fun type(next: TextFieldValue) {
+        field = next
+        if (next.text != box.text) onChange(box.copy(text = next.text))
+    }
     BasicTextField(
-        value = box.text,
-        onValueChange = { onChange(box.copy(text = it)) },
+        value = field,
+        onValueChange = { type(Bullets.afterTyping(field, it)) },
         textStyle = style,
         visualTransformation = if (box.wordSpacing != 0f) words else VisualTransformation.None,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -173,6 +181,7 @@ fun TextEditor(
             StyleToggle("B", box.bold, FontWeight.Bold, null) { onChange(box.copy(bold = !box.bold)) }
             StyleToggle("I", box.italic, FontWeight.Normal, FontStyle.Italic) { onChange(box.copy(italic = !box.italic)) }
             StyleToggle("U", box.underline, FontWeight.Normal, null, TextDecoration.Underline) { onChange(box.copy(underline = !box.underline)) }
+            StyleToggle("•", Bullets.on(field), FontWeight.Bold, null) { type(Bullets.toggle(field)) }
             AlignMenu(box.align) { onChange(box.copy(align = it)) }
             SpacingMenu(box, onChange)
             ColorDot(if (box.background == 0) null else Color(box.background), stringResource(R.string.text_background), allowNone = true) { onChange(box.copy(background = it)) }
@@ -357,7 +366,7 @@ private fun StyleToggle(
 
 /** A color swatch that opens the palette; with [allowNone] the palette offers no color (0). */
 @Composable
-private fun ColorDot(color: Color?, label: String, allowNone: Boolean, onPick: (Int) -> Unit) {
+fun ColorDot(color: Color?, label: String, allowNone: Boolean, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
