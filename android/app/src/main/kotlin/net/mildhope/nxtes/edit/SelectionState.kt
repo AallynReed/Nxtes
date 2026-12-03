@@ -221,12 +221,14 @@ class SelectionState {
             session.update(edit.pageId) { c ->
                 c.copy(objects = c.objects.map { o ->
                     if (o !is Table || o.id != cell.tableId || cell.row >= o.rows || cell.column >= o.columns) return@map o
-                    val written = o.withCell(cell.row, cell.column, box.text.trimEnd()).copy(size = box.size)
-                    val need = (0 until written.columns).maxOf { col ->
-                        val b = written.cellBox(cell.row, col)
-                        if (b.text.isEmpty()) 0f else PagePainter.textLayout(b, resources).height.toFloat()
-                    } + 2 * Table.PAD
-                    written.withRowHeight(cell.row, maxOf(written.heights[cell.row], need))
+                    val written = o.withCell(cell.row, cell.column, box.text.trimEnd()).copy(size = box.size, font = box.font, textColor = box.color)
+                    (0 until written.rows).fold(written) { t, row ->
+                        val need = (0 until t.columns).maxOf { col ->
+                            val b = t.cellBox(row, col)
+                            if (b.text.isEmpty()) 0f else PagePainter.textLayout(b, resources).height.toFloat()
+                        } + 2 * Table.PAD
+                        t.withRowHeight(row, maxOf(t.heights[row], need))
+                    }
                 })
             }
             return null
