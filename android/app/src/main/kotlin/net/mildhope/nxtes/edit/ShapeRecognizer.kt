@@ -15,6 +15,8 @@ class Recognized(val kind: ShapeKind, val xs: FloatArray, val ys: FloatArray)
 
 /** Turns a hand-drawn line into the shape it looks like, if it's one of the [enabled] kinds. */
 object ShapeRecognizer {
+    /** Smaller strokes are handwriting (accents, tildes, dots), never shapes. Page points. */
+    private const val MIN_SIZE = 28f
     private const val CLOSED_GAP = 0.22f
     private const val LINE_TOLERANCE = 0.05f
     private const val CORNER_TOLERANCE = 0.09f
@@ -25,7 +27,7 @@ object ShapeRecognizer {
         if (xs.size < 3) return null
         val box = Box.of(xs, ys)
         val diagonal = hypot(box.width, box.height)
-        if (diagonal < 4f) return null
+        if (diagonal < MIN_SIZE) return null
         val gap = hypot(xs.last() - xs.first(), ys.last() - ys.first())
         if (gap > CLOSED_GAP * diagonal) {
             if (ShapeKind.LINE !in enabled) return null

@@ -67,4 +67,11 @@ class ShapeRecognizerTest {
         val (rx, ry) = outline(0f to 0f, 120f to 0f, 120f to 80f, 0f to 80f)
         assertNull(ShapeRecognizer.recognize(rx, ry, setOf(ShapeKind.LINE, ShapeKind.ELLIPSE)))
     }
+
+    @Test
+    fun aSmallTildeStaysHandwriting() {
+        val xs = FloatArray(20) { it * 0.6f }
+        val ys = FloatArray(20) { kotlin.math.sin(it / 3f) * 1.2f }
+        assertNull(ShapeRecognizer.recognize(xs, ys, all))
+    }
 }
