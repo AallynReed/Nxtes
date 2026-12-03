@@ -120,7 +120,7 @@ fun ItemGrid(
             val cell: @Composable (LibraryItem) -> Unit = { item -> ItemCell(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item), onSelect?.let { select -> { select(item) } }) }
             if (recents.isNotEmpty() && selection == null) {
                 item(key = "recents-heading", span = { GridItemSpan(maxLineSpan) }) { ShelfHeading(stringResource(R.string.recents)) }
-                item(key = "recents", span = { GridItemSpan(maxLineSpan) }) { RecentShelf(recents, onClick) }
+                item(key = "recents", span = { GridItemSpan(maxLineSpan) }) { RecentShelf(recents, onClick, actions) }
             }
             if (sectioned && folders.isNotEmpty()) {
                 item(key = "folders-heading", span = { GridItemSpan(maxLineSpan) }) { ShelfHeading(stringResource(R.string.library_folders)) }
@@ -228,11 +228,19 @@ private fun ShelfHeading(text: String) {
 
 /** The last opened documents as covers on a shelf that scrolls sideways. */
 @Composable
-private fun RecentShelf(documents: List<Document>, onClick: (LibraryItem) -> Unit) {
+private fun RecentShelf(documents: List<Document>, onClick: (LibraryItem) -> Unit, actions: (LibraryItem) -> List<MenuAction>) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
         items(documents, key = { it.id }) { doc ->
-            Column(Modifier.width(112.dp).clickable { onClick(doc) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.height(150.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { ItemPreview(doc) }
+            var menuOpen by remember { mutableStateOf(false) }
+            Column(Modifier.width(112.dp).combinedClickable(onClick = { onClick(doc) }, onLongClick = { menuOpen = true }), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.height(150.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    ItemPreview(doc)
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        actions(doc).forEach { action ->
+                            DropdownMenuItem(text = { Text(action.label) }, onClick = { menuOpen = false; action.run() })
+                        }
+                    }
+                }
                 Text(doc.displayName, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             }
         }
