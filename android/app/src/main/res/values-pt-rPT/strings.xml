@@ -379,6 +379,10 @@
     <string name="pause_recording">Pausa</string>
     <string name="resume_recording">Retomar</string>
     <string name="stop_recording">Parar</string>
+    <string name="dictate">Ditar</string>
+    <string name="stop_dictation">Parar ditado</string>
+    <string name="listening">A ouvir…</string>
+    <string name="dictation_unavailable">O ditado não está disponível neste dispositivo.</string>
     <string name="recording_saved">Gravação guardada</string>
     <string name="microphone_needed">Para gravar, a app precisa de acesso ao microfone.</string>
     <string name="play">Reproduzir</string>

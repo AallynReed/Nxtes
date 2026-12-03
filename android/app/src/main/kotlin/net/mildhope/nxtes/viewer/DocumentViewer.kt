@@ -6,6 +6,8 @@ import android.Manifest
 import androidx.compose.foundation.layout.padding
 import net.mildhope.nxtes.audio.PlaybackBar
 import net.mildhope.nxtes.audio.Replay
+import net.mildhope.nxtes.audio.Dictation
+import net.mildhope.nxtes.audio.DictationPill
 import net.mildhope.nxtes.audio.RecordButton
 import net.mildhope.nxtes.audio.RecordingPill
 import net.mildhope.nxtes.data.Recording
@@ -350,6 +352,36 @@ fun DocumentViewer(
             Toast.makeText(context, R.string.action_failed, Toast.LENGTH_SHORT).show()
         }
     }
+    val dictation = remember { Dictation(context) }
+    DisposableEffect(dictation) { onDispose { dictation.stop() } }
+
+    /** Adds a dictated phrase to the text box being typed into, or opens one across the page in view. */
+    fun dictated(phrase: String) {
+        val edit = selection.text
+        if (edit != null) {
+            selection.updateText(edit.box.copy(text = Dictation.append(edit.box.text, phrase)))
+            return
+        }
+        val (index, centre) = viewport.visibleCenter(doc.pages)
+        val page = doc.pages[index]
+        val margin = page.width * DICTATION_MARGIN
+        val box = newTextBox(page.width, margin, centre.y, tools.textStyle)
+        selection.startText(page.id, box.copy(width = page.width - 2 * margin, text = Dictation.append("", phrase)), isNew = true)
+    }
+
+    val dictationFailed = stringResource(R.string.dictation_unavailable)
+    fun startDictation() {
+        if (!dictation.available) {
+            Toast.makeText(context, dictationFailed, Toast.LENGTH_LONG).show()
+            return
+        }
+        player.close()
+        dictation.start(::dictated) { Toast.makeText(context, dictationFailed, Toast.LENGTH_LONG).show() }
+    }
+    val dictationMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startDictation() else Toast.makeText(context, microphoneNeeded, Toast.LENGTH_LONG).show()
+    }
+
     LaunchedEffect(recorder.finished) {
         val (documentId, _) = recorder.finished ?: return@LaunchedEffect
         if (documentId == doc.id) Toast.makeText(context, recordingSaved, Toast.LENGTH_SHORT).show()
@@ -419,6 +451,8 @@ fun DocumentViewer(
                     RecordButton(
                         doc = doc,
                         recorder = recorder,
+                        dictating = dictation.active,
+                        onDictate = { if (dictation.active) dictation.stop() else dictationMicrophone.launch(Manifest.permission.RECORD_AUDIO) },
                         onRecord = {
                             val wanted = listOf(Manifest.permission.RECORD_AUDIO) +
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
@@ -543,6 +577,7 @@ fun DocumentViewer(
                     modifier = Modifier.fillMaxSize().background(LocalNxtesColors.current.pageBackground),
                 )
                 RecordingPill(recorder, Modifier.align(Alignment.TopStart).padding(12.dp))
+                DictationPill(dictation, Modifier.align(Alignment.TopStart).padding(12.dp))
                 if (player.loaded?.first == doc.id) {
                     PlaybackBar(player, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 56.dp))
                 }
@@ -787,3 +822,4 @@ private const val IMAGE_FILL = 0.6f
 /** And no bigger than this many points per pixel, so small images aren't blown up. */
 private const val MAX_POINTS_PER_PIXEL = 0.75f
 
+private const val DICTATION_MARGIN = 0.08f

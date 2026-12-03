@@ -65,7 +65,9 @@ fun clock(ms: Long): String {
 fun RecordButton(
     doc: Document,
     recorder: AudioRecorder,
+    dictating: Boolean,
     onRecord: () -> Unit,
+    onDictate: () -> Unit,
     onPlay: (Recording) -> Unit,
     onRename: (Recording) -> Unit,
     onDelete: (Recording) -> Unit,
@@ -77,12 +79,12 @@ fun RecordButton(
             Icon(
                 painterResource(R.drawable.ic_mic),
                 stringResource(R.string.recordings),
-                tint = if (session != null) RECORDING_RED else MaterialTheme.colorScheme.onSurface,
+                tint = if (session != null || dictating) RECORDING_RED else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp),
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (session == null) {
+            if (session == null && !dictating) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.record)) },
                     leadingIcon = { Box(Modifier.size(12.dp).clip(CircleShape).background(RECORDING_RED)) },
@@ -91,7 +93,7 @@ fun RecordButton(
                         onRecord()
                     },
                 )
-            } else {
+            } else if (session != null) {
                 DropdownMenuItem(text = { Text(stringResource(if (session.paused) R.string.resume_recording else R.string.pause_recording)) }, onClick = {
                     open = false
                     if (session.paused) recorder.resume() else recorder.pause()
@@ -100,6 +102,16 @@ fun RecordButton(
                     open = false
                     recorder.stop()
                 })
+            }
+            if (session == null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (dictating) R.string.stop_dictation else R.string.dictate)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(18.dp)) },
+                    onClick = {
+                        open = false
+                        onDictate()
+                    },
+                )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
@@ -148,6 +160,25 @@ fun RecordButton(
                     },
                 )
             }
+        }
+    }
+}
+
+/** A pill showing what dictation is hearing, with stop. */
+@Composable
+fun DictationPill(dictation: Dictation, modifier: Modifier = Modifier) {
+    if (!dictation.active) return
+    Surface(shape = RoundedCornerShape(50), shadowElevation = 4.dp, modifier = modifier.widthIn(max = 520.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, end = 4.dp)) {
+            Box(Modifier.size(10.dp).clip(CircleShape).background(RECORDING_RED))
+            Text(
+                dictation.partial.ifEmpty { stringResource(R.string.listening) },
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp, end = 4.dp),
+            )
+            TextButton(onClick = dictation::stop) { Text(stringResource(R.string.stop_recording), color = RECORDING_RED) }
         }
     }
 }

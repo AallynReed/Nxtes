@@ -368,6 +368,10 @@
     <string name="pause_recording">Pause</string>
     <string name="resume_recording">Resume</string>
     <string name="stop_recording">Stop</string>
+    <string name="dictate">Dictate</string>
+    <string name="stop_dictation">Stop dictating</string>
+    <string name="listening">Listening…</string>
+    <string name="dictation_unavailable">Dictation isn\'t available on this device.</string>
     <string name="recording_saved">Recording saved</string>
     <string name="microphone_needed">Recording needs the microphone permission.</string>
     <string name="play">Play</string>
