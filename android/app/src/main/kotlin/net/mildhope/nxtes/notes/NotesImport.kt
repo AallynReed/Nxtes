@@ -1,0 +1,61 @@
+package net.mildhope.nxtes.notes
+
+import android.content.Context
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.net.Uri
+import android.text.StaticLayout
+import android.text.TextPaint
+import kotlinx.serialization.json.Json
+import net.mildhope.nxtes.data.Document
+import net.mildhope.nxtes.data.LibraryStore
+import net.mildhope.nxtes.data.TextBox
+import net.mildhope.nxtes.page.PagePainter
+import java.util.UUID
+
+private val json = Json { ignoreUnknownKeys = true }
+
+/** Measures with the fonts the document has. */
+class PaintMeasure(private val typeface: (String) -> Typeface) : TextMeasure {
+    private fun paint(style: TextBox) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = style.size
+        typeface = Typeface.create(typeface(style.font), PagePainter.typefaceStyle(style.bold, style.italic))
+        letterSpacing = style.letterSpacing
+    }
+
+    override fun height(style: TextBox, text: String, width: Float): Float =
+        StaticLayout.Builder.obtain(text, 0, text.length, paint(style), width.toInt().coerceAtLeast(1)).setIncludePad(false).setLineSpacing(0f, style.lineSpacing).build().height.toFloat()
+
+    override fun width(style: TextBox, text: String) = paint(style).measureText(text)
+
+    override fun ascent(style: TextBox) = -paint(style).fontMetrics.ascent
+
+    override fun lineHeight(style: TextBox) = paint(style).fontMetrics.let { it.descent - it.ascent }
+}
+
+/**
+ * Makes a new document from the notes in [uri], laid out in the style of [sourceId]: its first page
+ * starts every part, its other pages lend the body text and highlighter. The source is left as it is.
+ */
+fun LibraryStore.createNotes(context: Context, sourceId: String, uri: Uri, typeface: (documentId: String, font: String) -> Typeface): Document {
+    val spec = context.contentResolver.openInputStream(uri)!!.use { json.decodeFromString<NotesSpec>(it.readBytes().decodeToString()) }
+    val copyId = duplicate(sourceId) { spec.name ?: "$it · apontamentos" }
+    val doc = state.value.document(copyId)!!
+    val first = doc.pages.first()
+    val others = doc.pages.drop(1).map { it.id }
+    val layout = NotesLayout(
+        first = readPage(copyId, first.id),
+        samples = others.map { readPage(copyId, it) },
+        width = first.width,
+        height = first.height,
+        background = first.background,
+        measure = PaintMeasure { typeface(copyId, it) },
+        newId = { UUID.randomUUID().toString() },
+    )
+    val contents = layout.build(spec)
+    repeat(contents.size - 1) { duplicatePages(copyId, listOf(first.id)) }
+    val pages = state.value.document(copyId)!!.pages.filter { it.id !in others }
+    writePages(copyId, pages.zip(contents).toMap().mapKeys { it.key.id })
+    if (others.isNotEmpty()) deletePages(copyId, others)
+    return state.value.document(copyId)!!
+}

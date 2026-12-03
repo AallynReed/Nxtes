@@ -1,5 +1,6 @@
 package net.mildhope.nxtes.library
 
+import net.mildhope.nxtes.notes.createNotes
 import androidx.compose.material3.FilterChip
 import kotlinx.coroutines.delay
 import net.mildhope.nxtes.search.ContentHit
@@ -225,6 +226,14 @@ private fun MainPane(
         }
     }
 
+    var notesSource by remember { mutableStateOf<String?>(null) }
+    val notesPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val source = notesSource ?: return@rememberLauncherForActivityResult
+        if (uri != null) scope.launch {
+            runLibraryAction(context) { createNotes(context, source, uri, context.nxtes.assets::typeface) }
+                ?.let { Toast.makeText(context, context.getString(R.string.notes_created, it.title), Toast.LENGTH_LONG).show() }
+        }
+    }
     val flexcilPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -270,6 +279,7 @@ private fun MainPane(
     val renameLabel = stringResource(R.string.rename)
     val settingsLabel = stringResource(R.string.cover_and_template)
     val exportLabel = stringResource(R.string.export)
+    val notesLabel = stringResource(R.string.notes_from_file)
     val moveLabel = stringResource(R.string.move)
     val duplicateLabel = stringResource(R.string.duplicate)
     val colorLabel = stringResource(R.string.folder_color)
@@ -397,6 +407,12 @@ private fun MainPane(
                                 MenuAction(renameLabel) { dialog = LibraryDialog.Rename(item) },
                                 (item as? Document)?.let { MenuAction(settingsLabel) { dialog = LibraryDialog.Settings(it) } },
                                 (item as? Document)?.let { MenuAction(exportLabel) { dialog = LibraryDialog.Export(it) } },
+                                (item as? Document)?.takeIf { it.note }?.let { doc ->
+                                    MenuAction(notesLabel) {
+                                        notesSource = doc.id
+                                        notesPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                                    }
+                                },
                                 MenuAction(moveLabel) { dialog = LibraryDialog.Move(listOf(item)) },
                                 MenuAction(duplicateLabel) { duplicate(listOf(item.id)) },
                                 (item as? Folder)?.let { MenuAction(colorLabel) { dialog = LibraryDialog.Color(it) } },

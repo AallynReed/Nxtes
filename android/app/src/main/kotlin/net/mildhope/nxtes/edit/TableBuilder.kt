@@ -37,4 +37,28 @@ object TableBuilder {
         shapes += box(left, top, right, bottom, 0)
         return shapes
     }
+
+    /** A grid with the given column widths and row heights from [left],[top], the first row tinted with [fill]. */
+    fun grid(left: Float, top: Float, widths: List<Float>, heights: List<Float>, color: Int, fill: Int, newId: () -> String): List<Shape> {
+        val right = left + widths.sum()
+        val bottom = top + heights.sum()
+        fun box(x0: Float, y0: Float, x1: Float, y1: Float, f: Int) =
+            Shape(newId(), ShapeKind.RECTANGLE, floatArrayOf(x0, x1, x1, x0), floatArrayOf(y0, y0, y1, y1), color, LINE_WIDTH / 2, f)
+        fun line(x0: Float, y0: Float, x1: Float, y1: Float) =
+            Shape(newId(), ShapeKind.LINE, floatArrayOf(x0, x1), floatArrayOf(y0, y1), color, LINE_WIDTH / 2)
+        val shapes = mutableListOf<Shape>()
+        if (heights.isNotEmpty()) shapes += box(left, top, right, top + heights[0], fill)
+        var y = top
+        for (r in 0 until heights.size - 1) {
+            y += heights[r]
+            shapes += line(left, y, right, y)
+        }
+        var x = left
+        for (c in 0 until widths.size - 1) {
+            x += widths[c]
+            shapes += line(x, top, x, bottom)
+        }
+        shapes += box(left, top, right, bottom, 0)
+        return shapes
+    }
 }
