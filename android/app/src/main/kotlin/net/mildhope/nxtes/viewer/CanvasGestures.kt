@@ -68,7 +68,7 @@ interface CanvasTools {
     fun fingerTap(fingers: Int)
 }
 
-private const val PALM_REJECT_MS = 600L
+private const val PALM_REJECT_MS = 1500L
 private const val HOLD_TO_CONVERT_MS = 650L
 private const val WHEEL_STEP_PX = 64f
 private const val FINGER_TAP_MS = 300L
@@ -159,6 +159,15 @@ fun Modifier.canvasGestures(state: ViewportState, tools: ToolState, input: () ->
                             if (end.fingers >= 2) canvas.fingerTap(end.fingers) else fling = launch { state.fling(end.velocity, decay) }
                         }
                     }
+                    tools.twoFingerScroll -> when (val result = singleFinger(pen, event, down, slop)) {
+                        is Hold.Tapped -> canvas.tap(result.at, drawing = false)
+                        is Hold.Moved -> {
+                            fling?.cancel()
+                            val end = navigate(pen, state, result.event, down.uptimeMillis, slop)
+                            if (end.fingers >= 2) canvas.fingerTap(end.fingers) else fling = launch { state.fling(end.velocity, decay) }
+                        }
+                        else -> Unit
+                    }
                     else -> navigateFrom(event, everyPointer = false)
                 }
             }
@@ -197,6 +206,26 @@ private suspend fun AwaitPointerEventScope.drag(
             canvas.dragStart(kind, change.position, handle)
             started = true
         }
+        event = nextEvent(pen)
+    }
+}
+
+/**
+ * With two-finger scrolling one finger only taps: it returns [Hold.Moved] once a second finger
+ * joins, [Hold.Tapped] for a quick touch that didn't move, and null for anything else, like a palm.
+ */
+private suspend fun AwaitPointerEventScope.singleFinger(pen: PenTracker, first: PointerEvent, down: PointerInputChange, slop: Float): Hold? {
+    var event = first
+    var moved = false
+    while (true) {
+        if (event.changes.count { it.type == PointerType.Touch && it.pressed } >= 2) return Hold.Moved(event)
+        event.changes.forEach { if (it.type == PointerType.Touch) it.consume() }
+        val change = event.changes.firstOrNull { it.id == down.id }
+        if (change == null || !change.pressed) {
+            val quick = (change?.uptimeMillis ?: down.uptimeMillis) - down.uptimeMillis < FINGER_TAP_MS
+            return if (!moved && quick) Hold.Tapped(down.position) else null
+        }
+        if ((change.position - down.position).getDistance() > slop) moved = true
         event = nextEvent(pen)
     }
 }

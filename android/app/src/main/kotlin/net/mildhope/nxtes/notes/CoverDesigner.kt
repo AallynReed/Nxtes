@@ -88,8 +88,8 @@ fun renderCover(design: CoverDesign, width: Int = WIDTH): Bitmap {
     val ink = if (luminance(panel) > 0.55f) 0xFF3B2E25.toInt() else 0xFFFFFFFF.toInt()
 
     val boxWidth = w * 0.72f
-    val title = layout(design.title, face, w * 0.085f, ink, boxWidth.toInt())
-    val subtitle = design.subtitle.takeIf { it.isNotBlank() }?.let { layout(it, face, w * 0.045f, (ink and 0x00FFFFFF) or 0xC0000000.toInt(), boxWidth.toInt()) }
+    val title = layout(design.title, face, w * 0.12f, ink, boxWidth.toInt())
+    val subtitle = design.subtitle.takeIf { it.isNotBlank() }?.let { layout(it, face, w * 0.06f, (ink and 0x00FFFFFF) or 0xC0000000.toInt(), boxWidth.toInt()) }
     val gap = w * 0.03f
     val textHeight = title.height + (subtitle?.let { it.height + gap } ?: 0f).toInt()
     val pad = w * 0.06f

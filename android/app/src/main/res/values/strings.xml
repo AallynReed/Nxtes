@@ -532,6 +532,7 @@
     <string name="paper_sage">Sage</string>
     <string name="paper_lavender">Lavender</string>
     <string name="paper_sky">Sky</string>
+    <string name="two_finger_scroll">Scroll with two fingers</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>

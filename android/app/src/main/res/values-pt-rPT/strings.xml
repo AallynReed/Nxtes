@@ -548,6 +548,7 @@
     <string name="paper_sage">Sálvia</string>
     <string name="paper_lavender">Lavanda</string>
     <string name="paper_sky">Céu</string>
+    <string name="two_finger_scroll">Deslocar com dois dedos</string>
     <string name="language">Idioma</string>
     <string name="language_system">Predefinição do sistema</string>
 </resources>

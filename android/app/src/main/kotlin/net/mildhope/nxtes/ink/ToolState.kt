@@ -92,6 +92,10 @@ class ToolState(private val prefs: SharedPreferences) {
         private set
     var drawWithFinger by mutableStateOf(prefs.getBoolean(KEY_FINGER, false))
         private set
+
+    /** One finger doesn't move the page, so a resting hand can't either. */
+    var twoFingerScroll by mutableStateOf(prefs.getBoolean(KEY_TWO_FINGER, false))
+        private set
     var lassoShape by mutableStateOf(runCatching { LassoShape.valueOf(prefs.getString(KEY_LASSO_SHAPE, null)!!) }.getOrDefault(LassoShape.FREE))
         private set
     var lassoTypes by mutableStateOf(
@@ -272,6 +276,11 @@ class ToolState(private val prefs: SharedPreferences) {
         }
     }
 
+    fun toggleTwoFingerScroll() {
+        twoFingerScroll = !twoFingerScroll
+        prefs.edit { putBoolean(KEY_TWO_FINGER, twoFingerScroll) }
+    }
+
     fun toggleDrawWithFinger() {
         drawWithFinger = !drawWithFinger
         prefs.edit { putBoolean(KEY_FINGER, drawWithFinger) }
@@ -290,6 +299,7 @@ class ToolState(private val prefs: SharedPreferences) {
         private const val KEY_ERASER_MODE = "eraser_mode"
         private const val KEY_ERASER_RADIUS = "eraser_radius"
         private const val KEY_FINGER = "draw_with_finger"
+        private const val KEY_TWO_FINGER = "two_finger_scroll"
         private const val KEY_MODE = "mode"
         private const val KEY_LASSO_SHAPE = "lasso_shape"
         private const val KEY_LASSO_TYPES = "lasso_types"

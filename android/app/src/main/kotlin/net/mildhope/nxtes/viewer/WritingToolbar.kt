@@ -270,6 +270,11 @@ fun WritingToolbar(
                                 onClick = tools::toggleDrawWithFinger,
                             )
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.two_finger_scroll)) },
+                                trailingIcon = { Checkbox(checked = tools.twoFingerScroll, onCheckedChange = null) },
+                                onClick = tools::toggleTwoFingerScroll,
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.show_annotations)) },
                                 trailingIcon = { Checkbox(checked = !tools.annotationsHidden, onCheckedChange = null) },
                                 onClick = tools::toggleAnnotations,

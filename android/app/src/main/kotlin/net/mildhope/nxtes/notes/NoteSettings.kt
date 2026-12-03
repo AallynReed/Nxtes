@@ -1,6 +1,8 @@
 package net.mildhope.nxtes.notes
 
 import android.net.Uri
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.saveable.Saver
@@ -273,7 +275,7 @@ fun NoteSettingsDialog(
                             )
                         }
                         Spacer(Modifier.weight(1f))
-                        if (templateTab == TemplateTab.BUILT_IN) TemplateOptions(picked, { picked = it.copy(customId = null) })
+                        if (templateTab == TemplateTab.BUILT_IN) TemplateOptions(picked, { picked = it.copy(customId = null) }, Modifier.weight(3f, fill = false))
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -361,7 +363,7 @@ private fun TitleField(value: String, onChange: (String) -> Unit, placeholder: S
 @Composable
 private fun TemplateOptions(choice: TemplateChoice, onChange: (TemplateChoice) -> Unit, modifier: Modifier = Modifier) {
     var sizesOpen by remember { mutableStateOf(false) }
-    Row(modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(modifier.height(48.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box {
             TextButton(onClick = { sizesOpen = true }) {
                 Text(sizeLabel(choice.size))
