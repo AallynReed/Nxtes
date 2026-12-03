@@ -17,7 +17,13 @@ import kotlin.math.min
 
 /** Notes to lay out in the style of an existing page: parts, each starting on a copy of that page. */
 @Serializable
-data class NotesSpec(val name: String? = null, val title: String? = null, val parts: List<NotesPart>)
+data class NotesSpec(
+    val name: String? = null,
+    val title: String? = null,
+    /** A page pattern to use instead of the styled page's own. */
+    val pattern: Pattern? = null,
+    val parts: List<NotesPart>,
+)
 
 @Serializable
 data class NotesPart(val label: String, val blocks: List<NotesBlock>)

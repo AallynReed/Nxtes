@@ -7,8 +7,12 @@ import android.net.Uri
 import android.graphics.Bitmap
 import android.text.TextPaint
 import kotlinx.serialization.json.Json
+import net.mildhope.nxtes.data.Background
 import net.mildhope.nxtes.data.Document
 import net.mildhope.nxtes.data.LibraryStore
+import net.mildhope.nxtes.data.Paper
+import net.mildhope.nxtes.data.PaperSize
+import net.mildhope.nxtes.data.TemplateChoice
 import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.page.PagePainter
 import net.mildhope.nxtes.page.PageResources
@@ -49,6 +53,12 @@ class PaintMeasure(private val typeface: (String) -> Typeface) : TextMeasure {
 fun LibraryStore.createNotes(context: Context, sourceId: String, uri: Uri, typeface: (documentId: String, font: String) -> Typeface): Document {
     val spec = context.contentResolver.openInputStream(uri)!!.use { json.decodeFromString<NotesSpec>(it.readBytes().decodeToString()) }
     val copyId = duplicate(sourceId) { spec.name ?: "$it · apontamentos" }
+    spec.pattern?.let { pattern ->
+        val page = state.value.document(copyId)!!.pages.first()
+        val size = PaperSize.entries.minBy { kotlin.math.abs(it.width - minOf(page.width, page.height)) }
+        val background = Background(pattern, page.background?.paper ?: Paper.WHITE)
+        setPagesTemplate(copyId, listOf(page.id), TemplateChoice(background, size, page.width > page.height))
+    }
     val doc = state.value.document(copyId)!!
     val first = doc.pages.first()
     val others = doc.pages.drop(1).map { it.id }
