@@ -119,6 +119,22 @@ private fun ThemeSetting() {
     }
 }
 
+@Composable
+private fun AssistantSetting() {
+    val assistant = LocalContext.current.nxtes.assistant
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.ai_show_always), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(R.string.ai_show_always_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        androidx.compose.material3.Switch(checked = assistant.showAlways, onCheckedChange = assistant::updateShowAlways)
+    }
+}
+
 /** App settings: sync, language, backing up and restoring the library, and the version. */
 @Composable
 fun SettingsDialog(onDismiss: () -> Unit, extra: @Composable () -> Unit = {}) {
@@ -158,6 +174,8 @@ fun SettingsDialog(onDismiss: () -> Unit, extra: @Composable () -> Unit = {}) {
                 ThemeSetting()
                 HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 LanguageSetting()
+                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                AssistantSetting()
                 HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 extra()
                 Text(stringResource(R.string.library_backup), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))

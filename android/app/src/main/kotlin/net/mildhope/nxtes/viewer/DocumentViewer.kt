@@ -229,6 +229,12 @@ fun DocumentViewer(
             app.scope.launch { ink.flush() }
         }
     }
+    val currentOpen by rememberUpdatedState(onOpenDocument)
+    DisposableEffect(doc, ink) {
+        val host = net.mildhope.nxtes.ai.ViewerHost(doc, ink, viewport, resources, tools, ::pageText) { id, page -> currentOpen(id, page) }
+        app.assistant.host = host
+        onDispose { if (app.assistant.host === host) app.assistant.host = null }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { app.scope.launch { ink.flush() } }
     BackHandler(onBack = onBack)
     BackHandler(enabled = selection.text != null) { selection.commitText(ink, resources)?.let { tools.updateTextStyle(it.style) } }
@@ -454,6 +460,7 @@ fun DocumentViewer(
                 onAddTable = { addingTable = true },
                 onExport = { exporting = true },
                 onScratch = { scratchOpen = !scratchOpen },
+                onAssistant = { app.assistant.open = !app.assistant.open },
                 recordButton = {
                     RecordButton(
                         doc = doc,
@@ -586,6 +593,7 @@ fun DocumentViewer(
                 RecordingPill(recorder, Modifier.align(Alignment.TopStart).padding(12.dp))
                 DictationPill(dictation, Modifier.align(Alignment.TopStart).padding(12.dp))
                 if (scratchOpen) ScratchPad(doc.id, tools, resources) { scratchOpen = false }
+                if (app.assistant.open && app.assistant.visible) net.mildhope.nxtes.ai.ChatPanel(app.assistant, Modifier.align(Alignment.TopEnd))
                 if (player.loaded?.first == doc.id) {
                     PlaybackBar(player, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 56.dp))
                 }

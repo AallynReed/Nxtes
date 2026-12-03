@@ -139,6 +139,16 @@ class SyncClient(
 
     suspend fun deleted(): List<DeletedItem> = authed("/v1/deleted").read<DeletedList>().items
 
+    /** Whether this account may use the AI chat. */
+    suspend fun aiAccess(): Boolean = authed("/v1/ai/access").read<AiAccess>().allowed
+
+    /** Starts an AI chat turn; the reply streams Claude's events. Throws [ApiException] when the server refuses. */
+    suspend fun aiMessages(body: JsonObject): Response {
+        val response = authed("/v1/ai/messages", "POST", syncJson.encodeToString(JsonObject.serializer(), body).toRequestBody(JSON))
+        if (!response.isSuccessful) throw response.use { failure(it.code, it.body.string()) }
+        return response
+    }
+
     override suspend fun changes(since: Long): Changes = authed("/v1/changes?since=$since").read()
 
     override suspend fun missingBlobs(hashes: Collection<String>): List<String> =
@@ -298,6 +308,9 @@ class SyncClient(
 
     @Serializable
     private class RefreshRequest(@SerialName("refresh_token") val refreshToken: String)
+
+    @Serializable
+    private class AiAccess(val allowed: Boolean = false)
 
     @Serializable
     private class DeviceList(val devices: List<DeviceInfo>)

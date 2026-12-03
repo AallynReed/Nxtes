@@ -81,6 +81,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import net.mildhope.nxtes.nxtes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.mildhope.nxtes.R
@@ -126,6 +127,7 @@ fun WritingToolbar(
     recordButton: @Composable () -> Unit = {},
     onExport: () -> Unit = {},
     onScratch: () -> Unit = {},
+    onAssistant: () -> Unit = {},
 ) {
     var settingsFor by remember { mutableStateOf<Int?>(null) }
     var eraserSettings by remember { mutableStateOf(false) }
@@ -249,6 +251,9 @@ fun WritingToolbar(
                 Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     BarButton(painterResource(R.drawable.ic_share), stringResource(R.string.export), onClick = onExport)
                     BarButton(painterResource(R.drawable.ic_scratch), stringResource(R.string.scratch_pad), onClick = onScratch)
+                    if (LocalContext.current.nxtes.assistant.visible) {
+                        BarButton(painterResource(R.drawable.ic_assistant), stringResource(R.string.ai_title), onClick = onAssistant)
+                    }
                     recordButton()
                     BarButton(painterResource(R.drawable.ic_undo), stringResource(R.string.undo), enabled = canUndo && !view.readOnly, onClick = onUndo)
                     BarButton(painterResource(R.drawable.ic_redo), stringResource(R.string.redo), enabled = canRedo && !view.readOnly, onClick = onRedo)

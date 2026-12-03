@@ -221,14 +221,7 @@ class SelectionState {
             session.update(edit.pageId) { c ->
                 c.copy(objects = c.objects.map { o ->
                     if (o !is Table || o.id != cell.tableId || cell.row >= o.rows || cell.column >= o.columns) return@map o
-                    val written = o.withCell(cell.row, cell.column, box.text.trimEnd()).copy(size = box.size, font = box.font, textColor = box.color)
-                    (0 until written.rows).fold(written) { t, row ->
-                        val need = (0 until t.columns).maxOf { col ->
-                            val b = t.cellBox(row, col)
-                            if (b.text.isEmpty()) 0f else PagePainter.textLayout(b, resources).height.toFloat()
-                        } + 2 * Table.PAD
-                        t.withRowHeight(row, maxOf(t.heights[row], need))
-                    }
+                    o.withCell(cell.row, cell.column, box.text.trimEnd()).copy(size = box.size, font = box.font, textColor = box.color).fitted(resources)
                 })
             }
             return null
@@ -346,4 +339,13 @@ class SelectionState {
         /** Page points a text box can be narrowed to, unless its text is bigger. */
         const val MIN_TEXT_WIDTH = 24f
     }
+}
+
+/** The table with every row at least as tall as its text needs. */
+fun Table.fitted(resources: PageResources): Table = (0 until rows).fold(this) { t, row ->
+    val need = (0 until t.columns).maxOf { col ->
+        val b = t.cellBox(row, col)
+        if (b.text.isEmpty()) 0f else PagePainter.textLayout(b, resources).height.toFloat()
+    } + 2 * Table.PAD
+    t.withRowHeight(row, maxOf(t.heights[row], need))
 }

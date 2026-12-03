@@ -67,6 +67,8 @@ class NxtesApplication : Application() {
     val exporter by lazy { Exporter(this, library, backgrounds, assets) }
     val player by lazy { AudioPlayer() }
     val handwriting by lazy { HandwritingReader(this) }
+    val todos by lazy { net.mildhope.nxtes.guide.TodoStore(this) }
+    val assistant by lazy { net.mildhope.nxtes.ai.Assistant(this) }
     lateinit var indexer: SearchIndexer
         private set
     lateinit var sync: SyncManager
@@ -87,6 +89,7 @@ class NxtesApplication : Application() {
         indexer = SearchIndexer(searchIndex, library, pdf, scope)
         sync = SyncManager(this, library, scope)
         sync.schedule()
+        assistant.watchAccess()
         thread(name = "library-load") { library.load() }
     }
 }

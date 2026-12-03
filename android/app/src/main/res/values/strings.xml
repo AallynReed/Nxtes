@@ -578,4 +578,38 @@
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_portuguese" translatable="false">Português (Portugal)</string>
+    <string name="ai_title">Assistant</string>
+    <string name="ai_new_chat">New chat</string>
+    <string name="ai_hint">Ask about this document…</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_stop">Stop</string>
+    <string name="ai_empty">Ask about what you\'re reading, or ask it to add notes, tables, highlights or to-dos. Page changes can be undone with Undo.</string>
+    <string name="ai_yes">Yes</string>
+    <string name="ai_no">No</string>
+    <string name="ai_signed_out">Sign in to Nxtes sync to use the assistant.</string>
+    <string name="ai_not_allowed">This account doesn\'t have access to the assistant.</string>
+    <string name="ai_unavailable">The assistant isn\'t turned on at the server.</string>
+    <string name="ai_limit">You\'ve reached today\'s limit. Try again tomorrow.</string>
+    <string name="ai_busy">Claude is busy. Try again in a moment.</string>
+    <string name="ai_offline">Can\'t reach the server.</string>
+    <string name="ai_failed">Something went wrong: %1$s</string>
+    <string name="ai_refused">The assistant declined to answer this.</string>
+    <string name="ai_cut">The answer was cut off for being too long.</string>
+    <string name="ai_too_many_steps">Stopped after too many steps in a row.</string>
+    <string name="ai_did_open">Opened "%1$s", page %2$d</string>
+    <string name="ai_did_page">Page %1$d</string>
+    <string name="ai_did_text">Text box on page %1$d</string>
+    <string name="ai_did_table">Table on page %1$d</string>
+    <string name="ai_did_highlight">Highlighted "%1$s" on page %2$d</string>
+    <string name="ai_did_todo">To do: %1$s</string>
+    <string name="ai_did_done">Done: %1$s</string>
+    <string name="ai_did_undone">Not done: %1$s</string>
+    <string name="ai_did_note">New note "%1$s"</string>
+    <string name="ai_did_rename">Renamed to "%1$s"</string>
+    <string name="ai_did_move">Moved "%1$s" to "%2$s"</string>
+    <string name="ai_ask_rename">Rename "%1$s" to "%2$s"?</string>
+    <string name="ai_ask_move">Move "%1$s" to "%2$s"?</string>
+    <string name="ai_library">Documents</string>
+    <string name="ai_show_always">Always show the assistant</string>
+    <string name="ai_show_always_text">Shows the assistant button even when this account hasn\'t been given access. It doesn\'t give access.</string>
 </resources>

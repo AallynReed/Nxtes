@@ -43,15 +43,27 @@ import androidx.compose.ui.unit.sp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import net.mildhope.nxtes.R
+import net.mildhope.nxtes.nxtes
 import java.util.UUID
 
 @Serializable
 data class Todo(val id: String, val text: String, val done: Boolean = false)
 
-private class TodoStore(context: Context) {
+/** The to-do list, shared by the card and the assistant. Call from the main thread. */
+class TodoStore(context: Context) {
     private val prefs = context.getSharedPreferences("todo", Context.MODE_PRIVATE)
-    fun load(): List<Todo> = runCatching { Json.decodeFromString<List<Todo>>(prefs.getString(KEY, null) ?: "[]") }.getOrDefault(emptyList())
-    fun save(items: List<Todo>) = prefs.edit().putString(KEY, Json.encodeToString(items)).apply()
+
+    var items by mutableStateOf(runCatching { Json.decodeFromString<List<Todo>>(prefs.getString(KEY, null) ?: "[]") }.getOrDefault(emptyList()))
+        private set
+
+    fun set(next: List<Todo>) {
+        items = next
+        prefs.edit().putString(KEY, Json.encodeToString(next)).apply()
+    }
+
+    fun add(text: String): Todo = Todo(UUID.randomUUID().toString(), text).also { set(items + it) }
+
+    fun setDone(id: String, done: Boolean) = set(items.map { if (it.id == id) it.copy(done = done) else it })
 
     private companion object {
         const val KEY = "items"
@@ -61,18 +73,14 @@ private class TodoStore(context: Context) {
 /** What there is to do, under the study guide: tick to finish, × to remove. */
 @Composable
 fun TodoCard() {
-    val context = LocalContext.current
-    val store = remember { TodoStore(context) }
-    var items by remember { mutableStateOf(store.load()) }
+    val store = LocalContext.current.nxtes.todos
+    val items = store.items
     var draft by remember { mutableStateOf("") }
-    fun set(next: List<Todo>) {
-        items = next
-        store.save(next)
-    }
+    fun set(next: List<Todo>) = store.set(next)
     fun add() {
         val text = draft.trim()
         if (text.isEmpty()) return
-        set(items + Todo(UUID.randomUUID().toString(), text))
+        store.add(text)
         draft = ""
     }
     val accent = MaterialTheme.colorScheme.primary
