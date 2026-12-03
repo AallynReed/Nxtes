@@ -373,7 +373,10 @@ private fun MainPane(
                 ContentResults(library, visibleHits, onOpenPage)
             } else if (library.loaded && items.isEmpty()) {
                 if (showsFolder && folder == null && filter == KindFilter.ALL) {
-                    Box(Modifier.padding(horizontal = 28.dp)) { net.mildhope.nxtes.guide.GuideBanner { guideOpen = true } }
+                    Column(Modifier.padding(horizontal = 28.dp)) {
+                        net.mildhope.nxtes.guide.GuideBanner { guideOpen = true }
+                        net.mildhope.nxtes.guide.TodoCard()
+                    }
                 }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -430,7 +433,12 @@ private fun MainPane(
                     modifier = Modifier.weight(1f),
                     recents = if (showsFolder && folder == null && filter == KindFilter.ALL) library.recents().take(RECENT_SHELF) else emptyList(),
                     banner = if (showsFolder && folder == null && filter == KindFilter.ALL) {
-                        { net.mildhope.nxtes.guide.GuideBanner { guideOpen = true } }
+                        {
+                            Column {
+                                net.mildhope.nxtes.guide.GuideBanner { guideOpen = true }
+                                net.mildhope.nxtes.guide.TodoCard()
+                            }
+                        }
                     } else null,
                     sectioned = !searching,
                     onSelect = { item ->

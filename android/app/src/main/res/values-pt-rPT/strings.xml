@@ -333,6 +333,12 @@
     <string name="open_guide">Abrir ›</string>
     <string name="scratch_pad">Rascunho</string>
     <string name="scratch_clear">Limpar</string>
+    <string name="todo_title">Para fazer</string>
+    <string name="todo_add">Adicionar tarefa</string>
+    <string name="todo_clear_done">Limpar feitas</string>
+    <string name="table_line_color">Cor das linhas</string>
+    <string name="table_header_color">Cor do cabeçalho</string>
+    <string name="scratch_maximize">Tamanho máximo</string>
     <string name="dictionary">Dicionário</string>
     <string name="dictionary_not_found">Esta palavra não está no dicionário.</string>
     <string name="dictionary_source">Definições do Wikcionário em português, CC BY-SA.</string>

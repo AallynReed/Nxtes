@@ -325,6 +325,12 @@
     <string name="open_guide">Open ›</string>
     <string name="scratch_pad">Scratch pad</string>
     <string name="scratch_clear">Clear</string>
+    <string name="todo_title">To do</string>
+    <string name="todo_add">Add a task</string>
+    <string name="todo_clear_done">Clear done</string>
+    <string name="table_line_color">Line color</string>
+    <string name="table_header_color">Header color</string>
+    <string name="scratch_maximize">Full size</string>
     <string name="dictionary">Dictionary</string>
     <string name="dictionary_not_found">This word isn\'t in the dictionary.</string>
     <string name="dictionary_source">Definitions from Wiktionary (Portuguese), CC BY-SA.</string>
