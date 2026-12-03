@@ -1,5 +1,13 @@
 package net.mildhope.nxtes.edit
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.background
 import net.mildhope.nxtes.library.runLibraryAction
 import net.mildhope.nxtes.data.FontFile
@@ -127,12 +135,18 @@ fun TextEditor(
         fontFamily = FontFamily(typeface),
         textDecoration = if (box.underline) TextDecoration.Underline else null,
         textAlign = box.align.compose,
+        letterSpacing = box.letterSpacing.em,
+        lineHeight = remember(typeface) {
+            android.graphics.Paint().apply { this.typeface = typeface; textSize = 100f }.fontMetrics.let { (it.descent - it.ascent) / 100f }
+        }.let { (it * box.lineSpacing).em },
     )
+    val words = remember(box.wordSpacing, box.letterSpacing) { WordSpacing(box.letterSpacing + box.wordSpacing) }
     val widthPx = (box.width * k).roundToInt().coerceAtLeast(1)
     BasicTextField(
         value = box.text,
         onValueChange = { onChange(box.copy(text = it)) },
         textStyle = style,
+        visualTransformation = if (box.wordSpacing != 0f) words else VisualTransformation.None,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         modifier = Modifier
             .layout { measurable, constraints ->
@@ -160,6 +174,7 @@ fun TextEditor(
             StyleToggle("I", box.italic, FontWeight.Normal, FontStyle.Italic) { onChange(box.copy(italic = !box.italic)) }
             StyleToggle("U", box.underline, FontWeight.Normal, null, TextDecoration.Underline) { onChange(box.copy(underline = !box.underline)) }
             AlignMenu(box.align) { onChange(box.copy(align = it)) }
+            SpacingMenu(box, onChange)
             ColorDot(if (box.background == 0) null else Color(box.background), stringResource(R.string.text_background), allowNone = true) { onChange(box.copy(background = it)) }
             MenuIcon(rememberVectorPainter(Icons.Default.Delete), stringResource(R.string.delete), MaterialTheme.colorScheme.error) {
                 onChange(box.copy(text = ""))
@@ -272,6 +287,44 @@ private val TextAlignment.label get() = when (this) {
     TextAlignment.JUSTIFIED -> R.string.align_justified
 }
 
+/** Widens every space by [spacing] ems while typing, as the page does with word spacing. */
+private class WordSpacing(private val spacing: Float) : VisualTransformation {
+    override fun filter(text: AnnotatedString) = TransformedText(
+        buildAnnotatedString {
+            append(text)
+            text.text.forEachIndexed { i, c -> if (c == ' ') addStyle(SpanStyle(letterSpacing = spacing.em), i, i + 1) }
+        },
+        OffsetMapping.Identity,
+    )
+}
+
+/** Steppers for the space between letters, words and lines. */
+@Composable
+private fun SpacingMenu(box: TextBox, onChange: (TextBox) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) { Text(stringResource(R.string.text_spacing), maxLines = 1) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).width(280.dp)) {
+                SpacingRow(stringResource(R.string.spacing_words), box.wordSpacing, 0f, 2f, 0.1f) { onChange(box.copy(wordSpacing = it)) }
+                SpacingRow(stringResource(R.string.spacing_letters), box.letterSpacing, -0.05f, 0.5f, 0.05f) { onChange(box.copy(letterSpacing = it)) }
+                SpacingRow(stringResource(R.string.spacing_lines), box.lineSpacing, 0.8f, 3f, 0.1f) { onChange(box.copy(lineSpacing = it)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpacingRow(label: String, value: Float, min: Float, max: Float, step: Float, onChange: (Float) -> Unit) {
+    fun snap(v: Float) = (Math.round(v / step) * step).coerceIn(min, max)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(label, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onChange(snap(value - step)) }, enabled = value > min + step / 2) { Text("−") }
+        Text(String.format(java.util.Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.'), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(40.dp), textAlign = TextAlign.Center)
+        TextButton(onClick = { onChange(snap(value + step)) }, enabled = value < max - step / 2) { Text("+") }
+    }
+}
+
 @Composable
 private fun SizeStepper(size: Float, onChange: (Float) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -336,6 +389,7 @@ fun newTextBox(pageWidth: Float, x: Float, y: Float, style: net.mildhope.nxtes.i
     (pageWidth - x - TEXT_MARGIN).coerceIn(TEXT_MIN_WIDTH, TEXT_WIDTH), style.size * 1.4f,
     font = style.font, size = style.size, color = style.color, background = style.background,
     bold = style.bold, italic = style.italic, underline = style.underline, align = style.align,
+    letterSpacing = style.letterSpacing, wordSpacing = style.wordSpacing, lineSpacing = style.lineSpacing,
 )
 
 private const val TEXT_WIDTH = 240f

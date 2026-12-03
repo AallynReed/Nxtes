@@ -1,5 +1,6 @@
 package net.mildhope.nxtes.page
 
+import android.os.Build
 import android.graphics.Bitmap
 import android.graphics.BlendMode
 import android.graphics.Canvas
@@ -242,6 +243,8 @@ class PagePainter {
                     color = box.color
                     typeface = Typeface.create(resources.typeface(box.font), style)
                     isUnderlineText = box.underline
+                    letterSpacing = box.letterSpacing
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) wordSpacing = box.wordSpacing * box.size
                 }
                 StaticLayout.Builder.obtain(box.text, 0, box.text.length, paint, box.width.toInt().coerceAtLeast(1))
                     .setAlignment(
@@ -253,6 +256,7 @@ class PagePainter {
                     )
                     .setJustificationMode(if (box.align == TextAlignment.JUSTIFIED) LineBreaker.JUSTIFICATION_MODE_INTER_WORD else LineBreaker.JUSTIFICATION_MODE_NONE)
                     .setIncludePad(false)
+                    .setLineSpacing(0f, box.lineSpacing)
                     .build()
             }
         }

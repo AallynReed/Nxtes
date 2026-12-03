@@ -87,6 +87,17 @@ class PageCodecTest {
     }
 
     @Test
+    fun textSpacingRoundTripsAndPlainTextStaysAsBefore() {
+        val plain = TextBox("t", "Hi", 1f, 2f, 30f, 10f)
+        val spaced = plain.copy(letterSpacing = 0.1f, wordSpacing = 0.5f, lineSpacing = 1.5f)
+        val decoded = PageCodec.decode(PageCodec.encode(PageContent(objects = listOf(spaced)))).objects.single() as TextBox
+        assertEquals(spaced, decoded)
+        val old = PageCodec.decode(PageCodec.encode(PageContent(objects = listOf(plain)))).objects.single() as TextBox
+        assertEquals(1f, old.lineSpacing)
+        assertEquals(PageCodec.encode(PageContent(objects = listOf(plain))).size, PageCodec.encode(PageContent(objects = listOf(plain.copy()))).size)
+    }
+
+    @Test
     fun leftAlignedTextIsWrittenAsBeforeAlignmentExisted() {
         fun bytes(align: TextAlignment) = PageCodec.encode(PageContent(objects = listOf(TextBox("t", "Hi", 1f, 2f, 30f, 10f, align = align))))
 

@@ -81,6 +81,9 @@ object PageCodec {
         @ProtoNumber(12) val italic: Boolean = false,
         @ProtoNumber(13) val underline: Boolean = false,
         @ProtoNumber(14) val align: Int = 0,
+        @ProtoNumber(15) val letterSpacing: Float = 0f,
+        @ProtoNumber(16) val wordSpacing: Float = 0f,
+        @ProtoNumber(17) val lineSpacing: Float = 1f,
     )
 
     @Serializable
@@ -168,7 +171,7 @@ object PageCodec {
         is Shape -> WireObject(o.id, shape = WireShape(o.kind.code, o.xs.toList(), o.ys.toList(), o.color, o.width, o.fill, o.line.code))
         is TextBox -> WireObject(
             o.id,
-            text = WireText(o.text, o.x, o.y, o.width, o.height, o.rotation, o.font, o.size, o.color, o.background, o.bold, o.italic, o.underline, o.align.code),
+            text = WireText(o.text, o.x, o.y, o.width, o.height, o.rotation, o.font, o.size, o.color, o.background, o.bold, o.italic, o.underline, o.align.code, o.letterSpacing, o.wordSpacing, o.lineSpacing),
         )
         is Picture -> WireObject(
             o.id,
@@ -188,6 +191,7 @@ object PageCodec {
             return TextBox(
                 w.id, t.text, t.x, t.y, t.width, t.height, t.rotation, t.font.ifEmpty { "sans-serif" }, t.size, t.color,
                 t.background, t.bold, t.italic, t.underline, TextAlignment.fromCode(t.align),
+                t.letterSpacing, t.wordSpacing, t.lineSpacing.takeIf { it > 0f } ?: 1f,
             )
         }
         w.picture?.let { p ->

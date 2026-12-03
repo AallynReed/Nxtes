@@ -164,6 +164,10 @@ data class TextBox(
     val italic: Boolean = false,
     val underline: Boolean = false,
     val align: TextAlignment = TextAlignment.LEFT,
+    /** Extra space between letters and after spaces, in ems; lines are spaced by [lineSpacing] times. */
+    val letterSpacing: Float = 0f,
+    val wordSpacing: Float = 0f,
+    val lineSpacing: Float = 1f,
 ) : PageObject {
     val centerX get() = x + width / 2
     val centerY get() = y + height / 2

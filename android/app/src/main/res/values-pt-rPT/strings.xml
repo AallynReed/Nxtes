@@ -562,6 +562,10 @@
     <string name="notes_from_file">Criar apontamentos neste estilo…</string>
     <string name="notes_created">Criado “%1$s”</string>
     <string name="smooth_ink">Traço suave</string>
+    <string name="text_spacing">Espaçamento</string>
+    <string name="spacing_words">Entre palavras</string>
+    <string name="spacing_letters">Entre letras</string>
+    <string name="spacing_lines">Entre linhas</string>
     <string name="language">Idioma</string>
     <string name="language_system">Predefinição do sistema</string>
 </resources>

@@ -63,6 +63,9 @@ data class TextStyle(
     val italic: Boolean = false,
     val underline: Boolean = false,
     val align: TextAlignment = TextAlignment.LEFT,
+    val letterSpacing: Float = 0f,
+    val wordSpacing: Float = 0f,
+    val lineSpacing: Float = 1f,
 )
 
 /** A lasso is drawn freehand or as a box. */
@@ -354,4 +357,4 @@ class ToolState(private val prefs: SharedPreferences) {
 }
 
 /** The style of a text box, to start the next one with. */
-val net.mildhope.nxtes.data.TextBox.style get() = TextStyle(font, size, color, background, bold, italic, underline, align)
+val net.mildhope.nxtes.data.TextBox.style get() = TextStyle(font, size, color, background, bold, italic, underline, align, letterSpacing, wordSpacing, lineSpacing)

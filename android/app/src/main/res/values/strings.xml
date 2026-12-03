@@ -546,6 +546,10 @@
     <string name="notes_from_file">Make notes in this style…</string>
     <string name="notes_created">Created “%1$s”</string>
     <string name="smooth_ink">Smooth strokes</string>
+    <string name="text_spacing">Spacing</string>
+    <string name="spacing_words">Between words</string>
+    <string name="spacing_letters">Between letters</string>
+    <string name="spacing_lines">Between lines</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
