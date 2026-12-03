@@ -1,5 +1,7 @@
 package net.mildhope.nxtes.viewer
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import android.widget.Toast
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -338,35 +340,48 @@ private fun NavigatorHeader(
     onClose: () -> Unit,
     tools: @Composable RowScope.() -> Unit,
 ) {
+    if (editing) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onToggleFiles) {
+                    Icon(painterResource(R.drawable.ic_menu_open), stringResource(R.string.documents_panel), Modifier.rotate(180f))
+                }
+                IconButton(onClick = onStopEditing) { Icon(Icons.Default.Close, stringResource(R.string.done)) }
+                Text(
+                    pluralStringResource(R.plurals.pages_selected, selectedCount, selectedCount),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                TextButton(onClick = onSelectAll) { Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all), maxLines = 1) }
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = tools,
+            )
+        }
+        return
+    }
     Box(Modifier.fillMaxWidth().height(52.dp)) {
         Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onToggleFiles) {
                 Icon(painterResource(R.drawable.ic_menu_open), stringResource(R.string.documents_panel), Modifier.rotate(180f))
             }
-            if (editing) {
-                IconButton(onClick = onStopEditing) { Icon(Icons.Default.Close, stringResource(R.string.done)) }
-                Text(pluralStringResource(R.plurals.pages_selected, selectedCount, selectedCount), style = MaterialTheme.typography.titleSmall)
-                TextButton(onClick = onSelectAll) { Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)) }
-            }
         }
-        if (!editing) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 180.dp),
-            )
-        }
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 180.dp),
+        )
         Row(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (editing) {
-                tools()
-            } else {
-                IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, stringResource(R.string.edit_pages)) }
-                OutlinedButton(onClick = onClose, shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    Text(stringResource(R.string.close))
-                }
+            IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, stringResource(R.string.edit_pages)) }
+            OutlinedButton(onClick = onClose, shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                Text(stringResource(R.string.close))
             }
         }
     }
