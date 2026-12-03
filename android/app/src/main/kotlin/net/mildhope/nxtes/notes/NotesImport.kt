@@ -4,27 +4,34 @@ import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
-import android.text.StaticLayout
+import android.graphics.Bitmap
 import android.text.TextPaint
 import kotlinx.serialization.json.Json
 import net.mildhope.nxtes.data.Document
 import net.mildhope.nxtes.data.LibraryStore
 import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.page.PagePainter
+import net.mildhope.nxtes.page.PageResources
 import java.util.UUID
 
 private val json = Json { ignoreUnknownKeys = true }
 
 /** Measures with the fonts the document has. */
 class PaintMeasure(private val typeface: (String) -> Typeface) : TextMeasure {
-    private fun paint(style: TextBox) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val resources = object : PageResources {
+        override fun bitmap(blob: String): Bitmap? = null
+
+        override fun typeface(font: String) = this@PaintMeasure.typeface(font)
+    }
+
+    private fun paint(style: TextBox) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
         textSize = style.size
         typeface = Typeface.create(typeface(style.font), PagePainter.typefaceStyle(style.bold, style.italic))
         letterSpacing = style.letterSpacing
     }
 
     override fun height(style: TextBox, text: String, width: Float): Float =
-        StaticLayout.Builder.obtain(text, 0, text.length, paint(style), width.toInt().coerceAtLeast(1)).setIncludePad(false).setLineSpacing(0f, style.lineSpacing).build().height.toFloat()
+        PagePainter.textLayout(style.copy(text = text, width = width), resources).height.toFloat()
 
     override fun width(style: TextBox, text: String) = paint(style).measureText(text)
 
