@@ -7,27 +7,56 @@ import androidx.ink.geometry.ImmutableSegment
 import androidx.ink.geometry.ImmutableVec
 import androidx.ink.geometry.Intersection.intersects
 import net.mildhope.nxtes.data.InkStroke
+import net.mildhope.nxtes.data.TextMark
 import java.util.UUID
 import kotlin.math.ceil
 import kotlin.math.hypot
 
 enum class EraserMode { STROKE, PARTIAL }
 
-/** Erases along the segment [from]-[to] (page points) with the given radius. */
+/** Erases along the segment [from]-[to] (page points) with the given radius: ink, and whole text marks it touches. */
 fun erase(ink: PageSession, pageId: String, from: Offset, to: Offset, radius: Float, mode: EraserMode, group: Any) {
-    val strokes = ink.strokes(pageId)
-    if (strokes.isEmpty()) return
+    val content = ink.content(pageId)
+    if (content.strokes.isEmpty() && content.marks.isEmpty()) return
     val area = ImmutableParallelogram.fromSegmentAndPadding(
         ImmutableSegment(ImmutableVec(from.x, from.y), ImmutableVec(to.x, to.y)),
         radius,
     )
-    val hits = strokes.filter { area.intersects(StrokeGeometry.of(it).shape, AffineTransform.IDENTITY) }.toSet()
-    if (hits.isEmpty()) return
-    val result = when (mode) {
-        EraserMode.STROKE -> strokes.filter { it !in hits }
-        EraserMode.PARTIAL -> strokes.flatMap { if (it in hits) cutOut(it, from, to, radius) else listOf(it) }
+    val hits = content.strokes.filter { area.intersects(StrokeGeometry.of(it).shape, AffineTransform.IDENTITY) }.toSet()
+    val markHits = content.marks.filter { touches(it, from, to, radius) }.toSet()
+    if (hits.isEmpty() && markHits.isEmpty()) return
+    ink.update(pageId, group) { c ->
+        val strokes = when {
+            hits.isEmpty() -> c.strokes
+            mode == EraserMode.STROKE -> c.strokes.filter { it !in hits }
+            else -> c.strokes.flatMap { if (it in hits) cutOut(it, from, to, radius) else listOf(it) }
+        }
+        c.copy(strokes = strokes, marks = c.marks.filter { it !in markHits })
     }
-    ink.replace(pageId, result, group)
+}
+
+/** Whether the segment [from]-[to], widened by [radius], crosses any line of [mark]. */
+fun touches(mark: TextMark, from: Offset, to: Offset, radius: Float): Boolean = (0 until mark.rects.size / 4).any { i ->
+    val r = mark.rects
+    crossesBox(from, to, r[i * 4] - radius, r[i * 4 + 1] - radius, r[i * 4] + r[i * 4 + 2] + radius, r[i * 4 + 1] + r[i * 4 + 3] + radius)
+}
+
+/** Liang-Barsky clip of the segment against an axis-aligned box. */
+private fun crossesBox(a: Offset, b: Offset, left: Float, top: Float, right: Float, bottom: Float): Boolean {
+    var t0 = 0f
+    var t1 = 1f
+    val dx = b.x - a.x
+    val dy = b.y - a.y
+    for ((p, q) in listOf(-dx to a.x - left, dx to right - a.x, -dy to a.y - top, dy to bottom - a.y)) {
+        if (p == 0f) {
+            if (q < 0f) return false
+        } else {
+            val t = q / p
+            if (p < 0f) t0 = maxOf(t0, t) else t1 = minOf(t1, t)
+            if (t0 > t1) return false
+        }
+    }
+    return true
 }
 
 /**
