@@ -97,11 +97,13 @@ fun ItemGrid(
     actions: (LibraryItem) -> List<MenuAction>,
     modifier: Modifier = Modifier,
     recents: List<Document> = emptyList(),
+    banner: (@Composable () -> Unit)? = null,
     sectioned: Boolean = false,
     onSelect: ((LibraryItem) -> Unit)? = null,
 ) {
     if (listView) {
         LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)) {
+            if (banner != null && selection == null) item(key = "banner") { banner() }
             items(items, key = { it.id }) { item ->
                 ItemRow(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item), onSelect?.let { select -> { select(item) } })
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -118,6 +120,7 @@ fun ItemGrid(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             val cell: @Composable (LibraryItem) -> Unit = { item -> ItemCell(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item), onSelect?.let { select -> { select(item) } }) }
+            if (banner != null && selection == null) item(key = "banner", span = { GridItemSpan(maxLineSpan) }) { banner() }
             if (recents.isNotEmpty() && selection == null) {
                 item(key = "recents-heading", span = { GridItemSpan(maxLineSpan) }) { ShelfHeading(stringResource(R.string.recents)) }
                 item(key = "recents", span = { GridItemSpan(maxLineSpan) }) { RecentShelf(recents, onClick, actions) }

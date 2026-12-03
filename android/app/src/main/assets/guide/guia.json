@@ -1,0 +1,426 @@
+{
+ "name": "Guia de estudo",
+ "title": "Guia de estudo",
+ "parts": [
+  {
+   "label": "PARTE 1 – Ganhar balanço",
+   "blocks": [
+    {
+     "type": "heading",
+     "text": "1.1 A motivação vem depois de começar"
+    },
+    {
+     "type": "paragraph",
+     "text": "Ninguém acorda com vontade de estudar estatística. A vontade aparece a meio, quando já se percebeu alguma coisa. Por isso o truque não é esperar pela motivação: é tornar o começo tão pequeno que não custa."
+    },
+    {
+     "type": "term",
+     "term": "Regra dos 2 minutos",
+     "text": "abre o caderno e faz só uma coisa pequena: ler um título, responder a uma pergunta, rever um destaque. Quase sempre continuas.",
+     "example": "«Só vou ver o que é uma amostra» e, 20 minutos depois, ainda estás lá."
+    },
+    {
+     "type": "term",
+     "term": "Objetivo do dia",
+     "text": "um objetivo concreto e pequeno, escrito antes de começar. Acabá-lo dá aquela sensação boa de riscar.",
+     "example": "«Saber explicar média, moda e mediana sem olhar.»"
+    },
+    {
+     "type": "term",
+     "term": "Progresso à vista",
+     "text": "marca no plano de estudo cada tema que já sabes. Ver a lista a encher motiva mais do que pensar no que falta."
+    },
+    {
+     "type": "warning",
+     "text": "Não te compares com quem estuda 8 horas. Uma hora bem estudada vale mais do que quatro a reler."
+    },
+    {
+     "type": "heading",
+     "text": "1.2 O teu porquê"
+    },
+    {
+     "type": "paragraph",
+     "text": "Vais ser professora. Tudo o que estás a aprender, um dia explicas a uma turma de miúdos. Estudar a pensar «como é que eu explicava isto a uma criança de 9 anos?» dá sentido à matéria e, de bónus, é das melhores formas de a fixar."
+    },
+    {
+     "type": "bullet",
+     "text": "Escreve numa frase porque é que este semestre importa para ti e põe-na na primeira página do plano."
+    },
+    {
+     "type": "bullet",
+     "text": "Quando um tema parecer inútil, pergunta: em que aula do 1.º ou 2.º ciclo é que isto aparece?"
+    }
+   ]
+  },
+  {
+   "label": "PARTE 2 – Como se estuda (o que funciona mesmo)",
+   "blocks": [
+    {
+     "type": "heading",
+     "text": "2.1 As técnicas que a investigação recomenda"
+    },
+    {
+     "type": "term",
+     "term": "Recordar ativo",
+     "text": "fechar os apontamentos e tentar lembrar. É o esforço de ir buscar a informação à memória que a fixa.",
+     "example": "Ler «Variável de confundimento», tapar a definição e dizê-la em voz alta."
+    },
+    {
+     "type": "term",
+     "term": "Repetição espaçada",
+     "text": "rever o mesmo tema várias vezes com intervalos a crescer, em vez de tudo de uma vez.",
+     "example": "Dia 1, dia 3, dia 7, dia 14."
+    },
+    {
+     "type": "term",
+     "term": "Intercalar",
+     "text": "misturar temas ou tipos de exercício numa sessão, para o cérebro ter de escolher o que usar.",
+     "example": "Um exercício de média, um de probabilidades, outro de gráficos."
+    },
+    {
+     "type": "term",
+     "term": "Explicar por palavras tuas",
+     "text": "se consegues explicar a alguém sem os apontamentos, sabes. Se encravas, encontraste o que rever.",
+     "example": "Explicar à tua mãe, ao gato ou a uma turma imaginária."
+    },
+    {
+     "type": "term",
+     "term": "Exemplos concretos",
+     "text": "para cada ideia abstrata, um exemplo teu, do dia a dia ou de uma sala de aula."
+    },
+    {
+     "type": "term",
+     "term": "Testar-te",
+     "text": "fazer exercícios e testes antigos antes de te sentires pronta. Errar a treinar é o que evita errar no teste."
+    },
+    {
+     "type": "heading",
+     "text": "2.2 Trocar hábitos que enganam"
+    },
+    {
+     "type": "table",
+     "rows": [
+      [
+       "Parece estudo, mas rende pouco",
+       "Faz isto em vez disso"
+      ],
+      [
+       "Reler os apontamentos várias vezes",
+       "Tapar e tentar lembrar, depois confirmar"
+      ],
+      [
+       "Passar a matéria a limpo",
+       "Escrever só as perguntas e responder de cabeça"
+      ],
+      [
+       "Sublinhar quase tudo",
+       "Destacar só o termo e responder à definição"
+      ],
+      [
+       "Estudar tudo na véspera",
+       "Sessões curtas espalhadas pela semana"
+      ],
+      [
+       "Ver a resolução e achar que se percebeu",
+       "Resolver sozinha e só depois ver a solução"
+      ]
+     ]
+    },
+    {
+     "type": "warning",
+     "text": "A sensação de «isto já sei» ao reler é traiçoeira: reconhecer não é o mesmo que lembrar. O teste pede-te para lembrar."
+    }
+   ]
+  },
+  {
+   "label": "PARTE 3 – Estudar no tablet sem perder tempo a escrever",
+   "blocks": [
+    {
+     "type": "heading",
+     "text": "3.1 Escrever menos, pensar mais"
+    },
+    {
+     "type": "paragraph",
+     "text": "Copiar a matéria à mão demora muito e a cabeça vai em piloto automático. Escrever só vale a pena quando estás a tirar da memória, não do livro."
+    },
+    {
+     "type": "bullet",
+     "text": "Lê o PDF e destaca só os termos-chave, com uma cor para conceitos e outra para avisos."
+    },
+    {
+     "type": "bullet",
+     "text": "Em vez de copiar, escreve na margem perguntas curtas: «O que é uma amostra?». Depois responde sem olhar."
+    },
+    {
+     "type": "bullet",
+     "text": "Usa os apontamentos já feitos (como os de TADEP) como base, e acrescenta só o que te falta."
+    },
+    {
+     "type": "bullet",
+     "text": "Quando tiveres preguiça de escrever, usa o microfone: «Ditar» escreve o que dizes."
+    },
+    {
+     "type": "bullet",
+     "text": "Palavra estranha num PDF? Seleciona-a e carrega em «Dicionário»."
+    },
+    {
+     "type": "heading",
+     "text": "3.2 Uma página de recordar"
+    },
+    {
+     "type": "paragraph",
+     "text": "No fim de cada tema, abre uma página pautada em branco e escreve de memória tudo o que te lembras durante 5 minutos. Depois compara com os apontamentos e destaca o que faltou. É isso que revês a seguir."
+    }
+   ]
+  },
+  {
+   "label": "PARTE 4 – Uma sessão de estudo",
+   "blocks": [
+    {
+     "type": "heading",
+     "text": "4.1 Passo a passo"
+    },
+    {
+     "type": "bullet",
+     "text": "Prepara (2 min): água, telemóvel noutra divisão, objetivo escrito."
+    },
+    {
+     "type": "bullet",
+     "text": "Aquece (5 min): responde de memória a 3 perguntas da sessão anterior."
+    },
+    {
+     "type": "bullet",
+     "text": "Aprende (25 min): lê um tema, destaca, escreve perguntas na margem."
+    },
+    {
+     "type": "bullet",
+     "text": "Pausa (5 min): levanta-te, estica-te, nada de redes sociais."
+    },
+    {
+     "type": "bullet",
+     "text": "Testa (20 min): responde às perguntas e faz exercícios sem olhar."
+    },
+    {
+     "type": "bullet",
+     "text": "Fecha (3 min): risca o objetivo e escreve o que fica para a próxima."
+    },
+    {
+     "type": "term",
+     "term": "Pomodoro",
+     "text": "25 minutos de foco, 5 de pausa; ao fim de 4 ciclos, uma pausa maior de 20 minutos.",
+     "example": "Um temporizador no telemóvel, virado para baixo."
+    },
+    {
+     "type": "heading",
+     "text": "4.2 Uma semana possível"
+    },
+    {
+     "type": "table",
+     "rows": [
+      [
+       "Dia",
+       "Novo",
+       "Revisão rápida"
+      ],
+      [
+       "Segunda",
+       "TADEP",
+       "Linguística"
+      ],
+      [
+       "Terça",
+       "Números e Operações",
+       "TADEP"
+      ],
+      [
+       "Quarta",
+       "Linguística",
+       "Biologia"
+      ],
+      [
+       "Quinta",
+       "Biologia",
+       "Números e Operações"
+      ],
+      [
+       "Sexta",
+       "Geografia / Literatura",
+       "Tudo da semana (teste a ti própria)"
+      ],
+      [
+       "Sábado",
+       "Exercícios e testes antigos",
+       "O que correu pior"
+      ],
+      [
+       "Domingo",
+       "Descanso",
+       "10 min a planear a semana"
+      ]
+     ]
+    },
+    {
+     "type": "warning",
+     "text": "Ajusta ao teu plano de estudo: as disciplinas com teste mais perto ficam com mais sessões."
+    }
+   ]
+  },
+  {
+   "label": "PARTE 5 – Disciplina a disciplina",
+   "blocks": [
+    {
+     "type": "heading",
+     "text": "5.1 TADEP"
+    },
+    {
+     "type": "bullet",
+     "text": "Para cada conceito, um exemplo teu com números a sério (alturas da turma, horas de sono)."
+    },
+    {
+     "type": "bullet",
+     "text": "Faz os exercícios à mão antes de ver as resoluções; a matéria só se percebe a calcular."
+    },
+    {
+     "type": "bullet",
+     "text": "Pergunta sempre: qual é a população, a amostra e a variável?"
+    },
+    {
+     "type": "heading",
+     "text": "5.2 Números e Operações"
+    },
+    {
+     "type": "bullet",
+     "text": "Resolve, depois explica cada passo como se estivesses a ensinar."
+    },
+    {
+     "type": "bullet",
+     "text": "Para cada estratégia de cálculo, inventa um problema de 3.º ano onde ela apareça."
+    },
+    {
+     "type": "bullet",
+     "text": "Junta os erros que dás numa página de «armadilhas» e revê-a antes do teste."
+    },
+    {
+     "type": "heading",
+     "text": "5.3 Linguística do Português"
+    },
+    {
+     "type": "bullet",
+     "text": "Cria cartões termo–definição–exemplo (ex: fonema, morfema, classe de palavras)."
+    },
+    {
+     "type": "bullet",
+     "text": "Treina com frases tuas: classifica, divide, transforma."
+    },
+    {
+     "type": "bullet",
+     "text": "Lê exemplos em voz alta; na fonética ouvir ajuda mais do que ler."
+    },
+    {
+     "type": "heading",
+     "text": "5.4 Biologia"
+    },
+    {
+     "type": "bullet",
+     "text": "Desenha esquemas simples (célula, ciclos, níveis de organização) e legenda-os de memória."
+    },
+    {
+     "type": "bullet",
+     "text": "Liga cada estrutura à sua função: «isto serve para...»."
+    },
+    {
+     "type": "bullet",
+     "text": "Usa mapas de conceitos para ver como os temas se ligam."
+    },
+    {
+     "type": "heading",
+     "text": "5.5 Geografia Física"
+    },
+    {
+     "type": "bullet",
+     "text": "Estuda com mapas à frente: localiza antes de decorar nomes."
+    },
+    {
+     "type": "bullet",
+     "text": "Explica as causas e consequências em cadeia (porque é que chove mais aqui?)."
+    },
+    {
+     "type": "heading",
+     "text": "5.6 Literatura e Expressão Plástica"
+    },
+    {
+     "type": "bullet",
+     "text": "Literatura: lê as obras e resume cada uma em 3 frases (tema, personagens, porque é boa para crianças)."
+    },
+    {
+     "type": "bullet",
+     "text": "Expressão Plástica: guarda fotos dos teus trabalhos e escreve em 2 linhas o que querias explorar."
+    }
+   ]
+  },
+  {
+   "label": "PARTE 6 – Semana do teste e dias maus",
+   "blocks": [
+    {
+     "type": "heading",
+     "text": "6.1 Na semana do teste"
+    },
+    {
+     "type": "bullet",
+     "text": "Faz pelo menos um teste antigo em tempo real, sem apontamentos."
+    },
+    {
+     "type": "bullet",
+     "text": "Revê só o que erraste e a página de armadilhas."
+    },
+    {
+     "type": "bullet",
+     "text": "Na véspera: revisão leve, nada de matéria nova, e dormir bem."
+    },
+    {
+     "type": "warning",
+     "text": "Dormir faz parte do estudo: é durante o sono que a memória arruma o que aprendeste."
+    },
+    {
+     "type": "heading",
+     "text": "6.2 Nos dias em que não apetece mesmo nada"
+    },
+    {
+     "type": "bullet",
+     "text": "Faz a versão mínima: 10 minutos de perguntas de revisão. Conta como dia de estudo."
+    },
+    {
+     "type": "bullet",
+     "text": "Muda de sítio: biblioteca, café, outra sala."
+    },
+    {
+     "type": "bullet",
+     "text": "Estuda com alguém por videochamada, cada uma calada no seu."
+    },
+    {
+     "type": "bullet",
+     "text": "Lembra-te: um dia fraco não estraga nada. Desistir da semana é que estraga."
+    },
+    {
+     "type": "subheading",
+     "text": "Para ler quando custar"
+    },
+    {
+     "type": "paragraph",
+     "text": "Não precisas de estar motivada para começar; precisas de começar para ficares motivada. Hoje, só 2 minutos."
+    }
+   ]
+  }
+ ],
+ "quotes": [
+  "Hoje, só 2 minutos. O resto vem sozinho.",
+  "Reconhecer não é lembrar: tapa e tenta.",
+  "Uma hora bem estudada vale mais do que quatro a reler.",
+  "Explica como se fosse para a tua futura turma.",
+  "Um dia fraco não estraga nada. Desistir da semana é que estraga.",
+  "Errar a treinar é o que evita errar no teste.",
+  "Escreve menos, pensa mais.",
+  "Dormir também é estudar.",
+  "Risca um objetivo pequeno. Depois outro."
+ ]
+}

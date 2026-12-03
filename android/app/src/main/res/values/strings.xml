@@ -321,6 +321,8 @@
     <string name="underline">Underline</string>
     <string name="strike_through">Strike through</string>
     <string name="look_up">Look up</string>
+    <string name="study_guide">Study guide</string>
+    <string name="open_guide">Open ›</string>
     <string name="dictionary">Dictionary</string>
     <string name="dictionary_not_found">This word isn\'t in the dictionary.</string>
     <string name="dictionary_source">Definitions from Wiktionary (Portuguese), CC BY-SA.</string>

@@ -1,0 +1,127 @@
+import json
+H = lambda t: {"type": "heading", "text": t}
+S = lambda t: {"type": "subheading", "text": t}
+P = lambda t: {"type": "paragraph", "text": t}
+B = lambda t: {"type": "bullet", "text": t}
+W = lambda t: {"type": "warning", "text": t}
+T = lambda term, t, ex=None: {"type": "term", "term": term, "text": t, **({"example": ex} if ex else {})}
+TAB = lambda rows: {"type": "table", "rows": rows}
+
+parts = [
+ {"label": "PARTE 1 – Ganhar balanço", "blocks": [
+  H("1.1 A motivação vem depois de começar"),
+  P("Ninguém acorda com vontade de estudar estatística. A vontade aparece a meio, quando já se percebeu alguma coisa. Por isso o truque não é esperar pela motivação: é tornar o começo tão pequeno que não custa."),
+  T("Regra dos 2 minutos", "abre o caderno e faz só uma coisa pequena: ler um título, responder a uma pergunta, rever um destaque. Quase sempre continuas.", "«Só vou ver o que é uma amostra» e, 20 minutos depois, ainda estás lá."),
+  T("Objetivo do dia", "um objetivo concreto e pequeno, escrito antes de começar. Acabá-lo dá aquela sensação boa de riscar.", "«Saber explicar média, moda e mediana sem olhar.»"),
+  T("Progresso à vista", "marca no plano de estudo cada tema que já sabes. Ver a lista a encher motiva mais do que pensar no que falta."),
+  W("Não te compares com quem estuda 8 horas. Uma hora bem estudada vale mais do que quatro a reler."),
+  H("1.2 O teu porquê"),
+  P("Vais ser professora. Tudo o que estás a aprender, um dia explicas a uma turma de miúdos. Estudar a pensar «como é que eu explicava isto a uma criança de 9 anos?» dá sentido à matéria e, de bónus, é das melhores formas de a fixar."),
+  B("Escreve numa frase porque é que este semestre importa para ti e põe-na na primeira página do plano."),
+  B("Quando um tema parecer inútil, pergunta: em que aula do 1.º ou 2.º ciclo é que isto aparece?"),
+ ]},
+ {"label": "PARTE 2 – Como se estuda (o que funciona mesmo)", "blocks": [
+  H("2.1 As técnicas que a investigação recomenda"),
+  T("Recordar ativo", "fechar os apontamentos e tentar lembrar. É o esforço de ir buscar a informação à memória que a fixa.", "Ler «Variável de confundimento», tapar a definição e dizê-la em voz alta."),
+  T("Repetição espaçada", "rever o mesmo tema várias vezes com intervalos a crescer, em vez de tudo de uma vez.", "Dia 1, dia 3, dia 7, dia 14."),
+  T("Intercalar", "misturar temas ou tipos de exercício numa sessão, para o cérebro ter de escolher o que usar.", "Um exercício de média, um de probabilidades, outro de gráficos."),
+  T("Explicar por palavras tuas", "se consegues explicar a alguém sem os apontamentos, sabes. Se encravas, encontraste o que rever.", "Explicar à tua mãe, ao gato ou a uma turma imaginária."),
+  T("Exemplos concretos", "para cada ideia abstrata, um exemplo teu, do dia a dia ou de uma sala de aula."),
+  T("Testar-te", "fazer exercícios e testes antigos antes de te sentires pronta. Errar a treinar é o que evita errar no teste."),
+  H("2.2 Trocar hábitos que enganam"),
+  TAB([
+   ["Parece estudo, mas rende pouco", "Faz isto em vez disso"],
+   ["Reler os apontamentos várias vezes", "Tapar e tentar lembrar, depois confirmar"],
+   ["Passar a matéria a limpo", "Escrever só as perguntas e responder de cabeça"],
+   ["Sublinhar quase tudo", "Destacar só o termo e responder à definição"],
+   ["Estudar tudo na véspera", "Sessões curtas espalhadas pela semana"],
+   ["Ver a resolução e achar que se percebeu", "Resolver sozinha e só depois ver a solução"],
+  ]),
+  W("A sensação de «isto já sei» ao reler é traiçoeira: reconhecer não é o mesmo que lembrar. O teste pede-te para lembrar."),
+ ]},
+ {"label": "PARTE 3 – Estudar no tablet sem perder tempo a escrever", "blocks": [
+  H("3.1 Escrever menos, pensar mais"),
+  P("Copiar a matéria à mão demora muito e a cabeça vai em piloto automático. Escrever só vale a pena quando estás a tirar da memória, não do livro."),
+  B("Lê o PDF e destaca só os termos-chave, com uma cor para conceitos e outra para avisos."),
+  B("Em vez de copiar, escreve na margem perguntas curtas: «O que é uma amostra?». Depois responde sem olhar."),
+  B("Usa os apontamentos já feitos (como os de TADEP) como base, e acrescenta só o que te falta."),
+  B("Quando tiveres preguiça de escrever, usa o microfone: «Ditar» escreve o que dizes."),
+  B("Palavra estranha num PDF? Seleciona-a e carrega em «Dicionário»."),
+  H("3.2 Uma página de recordar"),
+  P("No fim de cada tema, abre uma página pautada em branco e escreve de memória tudo o que te lembras durante 5 minutos. Depois compara com os apontamentos e destaca o que faltou. É isso que revês a seguir."),
+ ]},
+ {"label": "PARTE 4 – Uma sessão de estudo", "blocks": [
+  H("4.1 Passo a passo"),
+  B("Prepara (2 min): água, telemóvel noutra divisão, objetivo escrito."),
+  B("Aquece (5 min): responde de memória a 3 perguntas da sessão anterior."),
+  B("Aprende (25 min): lê um tema, destaca, escreve perguntas na margem."),
+  B("Pausa (5 min): levanta-te, estica-te, nada de redes sociais."),
+  B("Testa (20 min): responde às perguntas e faz exercícios sem olhar."),
+  B("Fecha (3 min): risca o objetivo e escreve o que fica para a próxima."),
+  T("Pomodoro", "25 minutos de foco, 5 de pausa; ao fim de 4 ciclos, uma pausa maior de 20 minutos.", "Um temporizador no telemóvel, virado para baixo."),
+  H("4.2 Uma semana possível"),
+  TAB([
+   ["Dia", "Novo", "Revisão rápida"],
+   ["Segunda", "TADEP", "Linguística"],
+   ["Terça", "Números e Operações", "TADEP"],
+   ["Quarta", "Linguística", "Biologia"],
+   ["Quinta", "Biologia", "Números e Operações"],
+   ["Sexta", "Geografia / Literatura", "Tudo da semana (teste a ti própria)"],
+   ["Sábado", "Exercícios e testes antigos", "O que correu pior"],
+   ["Domingo", "Descanso", "10 min a planear a semana"],
+  ]),
+  W("Ajusta ao teu plano de estudo: as disciplinas com teste mais perto ficam com mais sessões."),
+ ]},
+ {"label": "PARTE 5 – Disciplina a disciplina", "blocks": [
+  H("5.1 TADEP"),
+  B("Para cada conceito, um exemplo teu com números a sério (alturas da turma, horas de sono)."),
+  B("Faz os exercícios à mão antes de ver as resoluções; a matéria só se percebe a calcular."),
+  B("Pergunta sempre: qual é a população, a amostra e a variável?"),
+  H("5.2 Números e Operações"),
+  B("Resolve, depois explica cada passo como se estivesses a ensinar."),
+  B("Para cada estratégia de cálculo, inventa um problema de 3.º ano onde ela apareça."),
+  B("Junta os erros que dás numa página de «armadilhas» e revê-a antes do teste."),
+  H("5.3 Linguística do Português"),
+  B("Cria cartões termo–definição–exemplo (ex: fonema, morfema, classe de palavras)."),
+  B("Treina com frases tuas: classifica, divide, transforma."),
+  B("Lê exemplos em voz alta; na fonética ouvir ajuda mais do que ler."),
+  H("5.4 Biologia"),
+  B("Desenha esquemas simples (célula, ciclos, níveis de organização) e legenda-os de memória."),
+  B("Liga cada estrutura à sua função: «isto serve para...»."),
+  B("Usa mapas de conceitos para ver como os temas se ligam."),
+  H("5.5 Geografia Física"),
+  B("Estuda com mapas à frente: localiza antes de decorar nomes."),
+  B("Explica as causas e consequências em cadeia (porque é que chove mais aqui?)."),
+  H("5.6 Literatura e Expressão Plástica"),
+  B("Literatura: lê as obras e resume cada uma em 3 frases (tema, personagens, porque é boa para crianças)."),
+  B("Expressão Plástica: guarda fotos dos teus trabalhos e escreve em 2 linhas o que querias explorar."),
+ ]},
+ {"label": "PARTE 6 – Semana do teste e dias maus", "blocks": [
+  H("6.1 Na semana do teste"),
+  B("Faz pelo menos um teste antigo em tempo real, sem apontamentos."),
+  B("Revê só o que erraste e a página de armadilhas."),
+  B("Na véspera: revisão leve, nada de matéria nova, e dormir bem."),
+  W("Dormir faz parte do estudo: é durante o sono que a memória arruma o que aprendeste."),
+  H("6.2 Nos dias em que não apetece mesmo nada"),
+  B("Faz a versão mínima: 10 minutos de perguntas de revisão. Conta como dia de estudo."),
+  B("Muda de sítio: biblioteca, café, outra sala."),
+  B("Estuda com alguém por videochamada, cada uma calada no seu."),
+  B("Lembra-te: um dia fraco não estraga nada. Desistir da semana é que estraga."),
+  S("Para ler quando custar"),
+  P("Não precisas de estar motivada para começar; precisas de começar para ficares motivada. Hoje, só 2 minutos."),
+ ]},
+]
+quotes = [
+ "Hoje, só 2 minutos. O resto vem sozinho.",
+ "Reconhecer não é lembrar: tapa e tenta.",
+ "Uma hora bem estudada vale mais do que quatro a reler.",
+ "Explica como se fosse para a tua futura turma.",
+ "Um dia fraco não estraga nada. Desistir da semana é que estraga.",
+ "Errar a treinar é o que evita errar no teste.",
+ "Escreve menos, pensa mais.",
+ "Dormir também é estudar.",
+ "Risca um objetivo pequeno. Depois outro.",
+]
+spec = {"name": "Guia de estudo", "title": "Guia de estudo", "parts": parts, "quotes": quotes}
+json.dump(spec, open("guia.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+print(sum(len(p["blocks"]) for p in parts))

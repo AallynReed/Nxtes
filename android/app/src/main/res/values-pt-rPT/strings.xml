@@ -329,6 +329,8 @@
     <string name="underline">Sublinhar</string>
     <string name="strike_through">Riscar</string>
     <string name="look_up">Procurar</string>
+    <string name="study_guide">Guia de estudo</string>
+    <string name="open_guide">Abrir ›</string>
     <string name="dictionary">Dicionário</string>
     <string name="dictionary_not_found">Esta palavra não está no dicionário.</string>
     <string name="dictionary_source">Definições do Wikcionário em português, CC BY-SA.</string>

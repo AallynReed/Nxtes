@@ -195,6 +195,8 @@ private fun MainPane(
     val prefs = context.nxtes.libraryPrefs
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
+    var guideOpen by remember { mutableStateOf(false) }
+    if (guideOpen) net.mildhope.nxtes.guide.GuideScreen { guideOpen = false }
     var filter by rememberSaveable { mutableStateOf(KindFilter.ALL) }
     var importing by remember { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
@@ -370,6 +372,9 @@ private fun MainPane(
             if (showContents) {
                 ContentResults(library, visibleHits, onOpenPage)
             } else if (library.loaded && items.isEmpty()) {
+                if (showsFolder && folder == null && filter == KindFilter.ALL) {
+                    Box(Modifier.padding(horizontal = 28.dp)) { net.mildhope.nxtes.guide.GuideBanner { guideOpen = true } }
+                }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         stringResource(
@@ -424,6 +429,9 @@ private fun MainPane(
                     },
                     modifier = Modifier.weight(1f),
                     recents = if (showsFolder && folder == null && filter == KindFilter.ALL) library.recents().take(RECENT_SHELF) else emptyList(),
+                    banner = if (showsFolder && folder == null && filter == KindFilter.ALL) {
+                        { net.mildhope.nxtes.guide.GuideBanner { guideOpen = true } }
+                    } else null,
                     sectioned = !searching,
                     onSelect = { item ->
                         selecting = true
