@@ -538,6 +538,11 @@
     <string name="cover_background_image">Background image</string>
     <string name="cover_change_image">Change image</string>
     <string name="cover_remove_image">Remove image</string>
+    <string name="table">Table</string>
+    <string name="table_rows">Rows</string>
+    <string name="table_columns">Columns</string>
+    <string name="table_header">Colored header row</string>
+    <string name="table_insert">Insert</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>

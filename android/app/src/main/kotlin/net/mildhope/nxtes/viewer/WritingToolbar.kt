@@ -122,6 +122,7 @@ fun WritingToolbar(
     onSidePanel: () -> Unit,
     onAddImage: (ImageSource) -> Unit,
     modifier: Modifier = Modifier,
+    onAddTable: () -> Unit = {},
     recordButton: @Composable () -> Unit = {},
     onExport: () -> Unit = {},
 ) {
@@ -214,6 +215,9 @@ fun WritingToolbar(
                         glyph = { LassoGlyph(it) },
                     ) { LassoSettings(tools) }
                     ImageButton(onAddImage)
+                    ToolSlot(selected = false, label = stringResource(R.string.table), onSelect = onAddTable, glyph = {
+                        Icon(painterResource(R.drawable.ic_table), null, tint = it, modifier = Modifier.size(24.dp))
+                    })
                     ToolSlot(
                         selected = penMode && tools.tool == Tool.TEXT,
                         label = stringResource(R.string.text_box),

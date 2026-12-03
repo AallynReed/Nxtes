@@ -50,6 +50,8 @@ import net.mildhope.nxtes.page.keepBitmap
 import java.util.UUID
 import net.mildhope.nxtes.page.importImage
 import net.mildhope.nxtes.page.cameraTarget
+import net.mildhope.nxtes.edit.TableBuilder
+import net.mildhope.nxtes.edit.TableDialog
 import net.mildhope.nxtes.edit.Picked
 import net.mildhope.nxtes.edit.CropEditor
 import net.mildhope.nxtes.data.Picture
@@ -278,6 +280,19 @@ fun DocumentViewer(
     }
 
     var imageTarget by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
+    var addingTable by remember { mutableStateOf(false) }
+    if (addingTable) {
+        TableDialog(onInsert = { rows, columns, color, header ->
+            addingTable = false
+            val (index, point) = viewport.visibleCenter(doc.pages)
+            val page = doc.pages.getOrNull(index)
+            if (page != null) {
+                val shapes = TableBuilder.build(rows, columns, point.x, point.y, page.width, page.height, color, header) { UUID.randomUUID().toString() }
+                ink.update(page.id) { it.copy(objects = it.objects + shapes) }
+                selection.select(page.id, Picked(objects = shapes.map { it.id }.toSet()), ink.content(page.id))
+            }
+        }, onDismiss = { addingTable = false })
+    }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
 
     /** Adds the image at [uri] to the page, centred on [imageTarget] or the middle of the screen, and selects it. */
@@ -398,6 +413,7 @@ fun DocumentViewer(
                 },
                 onSidePanel = { panelOpen = !panelOpen },
                 onAddImage = ::addImage,
+                onAddTable = { addingTable = true },
                 onExport = { exporting = true },
                 recordButton = {
                     RecordButton(
