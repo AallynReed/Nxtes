@@ -38,6 +38,8 @@ class PaintMeasure(private val typeface: (String) -> Typeface) : TextMeasure {
     override fun ascent(style: TextBox) = -paint(style).fontMetrics.ascent
 
     override fun lineHeight(style: TextBox) = paint(style).fontMetrics.let { it.descent - it.ascent }
+
+    override fun offset(box: TextBox, index: Int) = PagePainter.textLayout(box, resources).getPrimaryHorizontal(index)
 }
 
 /**

@@ -8,6 +8,7 @@ import net.mildhope.nxtes.data.Pattern
 import net.mildhope.nxtes.data.Pen
 import net.mildhope.nxtes.data.Shape
 import net.mildhope.nxtes.data.ShapeKind
+import net.mildhope.nxtes.data.TextAlignment
 import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.edit.TableBuilder
 import kotlin.math.ceil
@@ -23,7 +24,7 @@ data class NotesPart(val label: String, val blocks: List<NotesBlock>)
 
 /**
  * One block of notes. [type] is heading, subheading, paragraph, term (with [term] and optional
- * [example]), bullet, warning or table ([rows], the first being the header).
+ * [example]), bullet, warning, formula or table ([rows], the first being the header).
  */
 @Serializable
 data class NotesBlock(
@@ -47,6 +48,9 @@ interface TextMeasure {
 
     /** The distance between baselines at a line spacing of 1. */
     fun lineHeight(style: TextBox): Float
+
+    /** How far into [box], as laid out, the character at [index] starts. */
+    fun offset(box: TextBox, index: Int): Float = width(box, box.text.take(index))
 }
 
 /**
@@ -72,6 +76,7 @@ class NotesLayout(
     private val slots: List<Slot>
     private val extras: List<InkStroke>
     private val body: TextBox
+    private val accent: Int
     private val termMark: InkStroke?
     private val warnMark: InkStroke?
     private val step: Float
@@ -113,7 +118,8 @@ class NotesLayout(
             else -> 22f
         }
         val single = plain.copy(lineSpacing = 1f)
-        body = single.copy(lineSpacing = step / measure.lineHeight(single))
+        body = single.copy(lineSpacing = step / measure.lineHeight(single), align = TextAlignment.JUSTIFIED)
+        accent = termMark?.color?.let(::darken) ?: plain.color
         top = 72f
         val margin = slots.firstOrNull()?.left?.coerceIn(SIDE, width / 4) ?: SIDE
         columns = when (background?.pattern) {
@@ -223,14 +229,15 @@ class NotesLayout(
             "term" -> {
                 val term = block.term.orEmpty()
                 val box = text(body, if (term.isEmpty()) block.text else "$term – ${block.text}")
-                if (term.isNotEmpty()) mark(termMark, box, 0f, min(measure.width(body, term), box.width))
+                if (term.isNotEmpty()) mark(termMark, box, 0f, min(measure.offset(box, term.length), box.width))
                 block.example?.let { text(body, "ex: $it", indent = EXAMPLE_INDENT) }
             }
             "bullet" -> text(body, "• ${block.text}", indent = BULLET_INDENT)
             "warning" -> {
                 val box = text(body, "Atenção: ${block.text}")
-                mark(warnMark, box, 0f, measure.width(body, "Atenção:"))
+                mark(warnMark, box, 0f, measure.offset(box, "Atenção:".length))
             }
+            "formula" -> text(body.copy(bold = true, color = accent, align = TextAlignment.CENTER), block.text)
             "table" -> table(block.rows)
             else -> text(body, block.text)
         }
@@ -238,7 +245,7 @@ class NotesLayout(
     }
 
     private fun subheading(value: String) {
-        val box = text(body.copy(bold = true), value, blankBefore = true)
+        val box = text(body.copy(bold = true, color = accent, align = TextAlignment.LEFT), value, blankBefore = true)
         pendingHeading = Triple(page, listOf(box)) { subheading(value) }
     }
 
@@ -274,7 +281,7 @@ class NotesLayout(
         fun words(base: TextBox) = (0 until cols).sumOf { c ->
             rows.indices.maxOf { r -> cell(r, c).split(' ').maxOf { measure.width(if (r == 0 && rows.size > 1) base.copy(bold = true) else base, it) } }.toDouble()
         }.toFloat()
-        val base = body.copy(size = body.size * TABLE_SCALE, lineSpacing = 1f)
+        val base = body.copy(size = body.size * TABLE_SCALE, lineSpacing = 1f, align = TextAlignment.LEFT)
         val fit = ((avail - cols * pad) / words(base)).coerceIn(MIN_TABLE_SHRINK, 1f)
         val style = base.copy(size = base.size * fit)
         val header = style.copy(bold = true)
@@ -337,6 +344,11 @@ class NotesLayout(
     }
 
     /** Moves on to the next column, taking along a heading that would otherwise end it. */
+    private fun darken(color: Int): Int {
+        fun ch(shift: Int) = ((color shr shift and 0xFF) * ACCENT_SHADE).toInt() shl shift
+        return 0xFF shl 24 or ch(16) or ch(8) or ch(0)
+    }
+
     private fun breakColumn() {
         val carried = pendingHeading
         carried?.let { (list, items, _) -> list.removeAll(items.toSet()) }
@@ -372,6 +384,7 @@ class NotesLayout(
         const val TABLE_SCALE = 0.85f
         const val WORD_SLACK = 4f
         const val MIN_TABLE_SHRINK = 0.7f
+        const val ACCENT_SHADE = 0.55f
         const val INK = 0xFF1C1B1F.toInt()
     }
 }
