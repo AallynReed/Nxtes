@@ -219,10 +219,10 @@ fun NoteSettingsDialog(
     val coverArt: @Composable (CoverPick, Modifier) -> Unit = { pick, box -> CoverPreview(pick, coverImage, box) }
 
     if (designing) {
-        CoverDesigner(name.trim(), { design ->
+        CoverDesigner(name.trim(), { design, image ->
             designing = false
             scope.launch {
-                val uri = withContext(Dispatchers.IO) { runCatching { saveCover(context, design) }.getOrNull() }
+                val uri = withContext(Dispatchers.IO) { runCatching { saveCover(context, design, image) }.getOrNull() }
                 if (uri != null) {
                     newImage = uri
                     pickedCover = CoverPick.NewImage(uri)

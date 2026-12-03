@@ -551,6 +551,9 @@
     <string name="two_finger_scroll">Deslocar com dois dedos</string>
     <string name="library_folders">Pastas</string>
     <string name="library_notebooks">Cadernos</string>
+    <string name="cover_background_image">Imagem de fundo</string>
+    <string name="cover_change_image">Mudar imagem</string>
+    <string name="cover_remove_image">Tirar imagem</string>
     <string name="language">Idioma</string>
     <string name="language_system">Predefinição do sistema</string>
 </resources>

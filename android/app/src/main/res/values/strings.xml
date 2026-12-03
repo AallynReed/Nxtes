@@ -535,6 +535,9 @@
     <string name="two_finger_scroll">Scroll with two fingers</string>
     <string name="library_folders">Folders</string>
     <string name="library_notebooks">Notebooks</string>
+    <string name="cover_background_image">Background image</string>
+    <string name="cover_change_image">Change image</string>
+    <string name="cover_remove_image">Remove image</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
