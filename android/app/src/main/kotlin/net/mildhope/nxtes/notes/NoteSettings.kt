@@ -189,6 +189,7 @@ fun NoteSettingsDialog(
     var name by rememberSaveable { mutableStateOf(title.orEmpty()) }
     var pickedCover by rememberSaveable(stateSaver = CoverPickSaver) { mutableStateOf(cover) }
     var newImage by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var dropCurrent by rememberSaveable { mutableStateOf(false) }
     var designing by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf(if (templates.any { it.id == choice.customId }) choice else choice.copy(customId = null)) }
     var tab by rememberSaveable { mutableStateOf(SettingsTab.TEMPLATE) }
@@ -295,7 +296,11 @@ fun NoteSettingsDialog(
                         SettingsTab.COVER -> coverSections(
                             themeCovers = themeCovers,
                             cover = pickedCover,
-                            images = listOfNotNull(CoverPick.CurrentImage.takeIf { coverImage != null }, newImage?.let { CoverPick.NewImage(it) }),
+                            images = listOfNotNull(CoverPick.CurrentImage.takeIf { coverImage != null && !dropCurrent }, newImage?.let { CoverPick.NewImage(it) }),
+                            onDelete = { image ->
+                                if (image == CoverPick.CurrentImage) dropCurrent = true else newImage = null
+                                if (pickedCover == image) pickedCover = CoverPick.FirstPage
+                            },
                             noCover = firstPage,
                             art = coverArt,
                             onAddImage = { coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -515,6 +520,7 @@ private fun LazyListScope.coverSections(
     art: @Composable (CoverPick, Modifier) -> Unit,
     onAddImage: () -> Unit,
     onDesign: () -> Unit,
+    onDelete: (CoverPick) -> Unit,
     onPick: (CoverPick) -> Unit,
 ) {
     item(key = "image") {
@@ -523,7 +529,16 @@ private fun LazyListScope.coverSections(
             AddTile(stringResource(R.string.cover_design), onDesign)
             AddTile(stringResource(R.string.cover_from_image), onAddImage)
             images.forEach { image ->
-                PickItem(null, cover == image, ITEM_SHORT, { onPick(image) }) { art(image, it.aspectRatio(Covers.RATIO)) }
+                Box(contentAlignment = Alignment.TopEnd) {
+                    PickItem(null, cover == image, ITEM_SHORT, { onPick(image) }) { art(image, it.aspectRatio(Covers.RATIO)) }
+                    Icon(
+                        Icons.Default.Close,
+                        stringResource(R.string.delete),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(4.dp).size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+                            .clickable { onDelete(image) }.padding(4.dp),
+                    )
+                }
             }
         }
     }
