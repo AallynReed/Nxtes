@@ -549,6 +549,8 @@
     <string name="paper_lavender">Lavanda</string>
     <string name="paper_sky">Céu</string>
     <string name="two_finger_scroll">Deslocar com dois dedos</string>
+    <string name="library_folders">Pastas</string>
+    <string name="library_notebooks">Cadernos</string>
     <string name="language">Idioma</string>
     <string name="language_system">Predefinição do sistema</string>
 </resources>

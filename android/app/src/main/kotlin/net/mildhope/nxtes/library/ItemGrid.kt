@@ -1,6 +1,9 @@
 package net.mildhope.nxtes.library
 
 import android.text.format.Formatter
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,6 +95,8 @@ fun ItemGrid(
     onFavorite: ((LibraryItem) -> Unit)?,
     actions: (LibraryItem) -> List<MenuAction>,
     modifier: Modifier = Modifier,
+    recents: List<Document> = emptyList(),
+    sectioned: Boolean = false,
 ) {
     if (listView) {
         LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)) {
@@ -101,16 +106,28 @@ fun ItemGrid(
             }
         }
     } else {
+        val folders = items.filterIsInstance<Folder>()
+        val documents = items.filterIsInstance<Document>()
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             modifier = modifier,
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 8.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            items(items, key = { it.id }) { item ->
-                ItemCell(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item))
+            val cell: @Composable (LibraryItem) -> Unit = { item -> ItemCell(item, info(item, library), selection?.let { it.indexOf(item.id) }, { onClick(item) }, onFavorite?.let { { it(item) } }, actions(item)) }
+            if (recents.isNotEmpty() && selection == null) {
+                item(key = "recents-heading", span = { GridItemSpan(maxLineSpan) }) { ShelfHeading(stringResource(R.string.recents)) }
+                item(key = "recents", span = { GridItemSpan(maxLineSpan) }) { RecentShelf(recents, onClick) }
             }
+            if (sectioned && folders.isNotEmpty()) {
+                item(key = "folders-heading", span = { GridItemSpan(maxLineSpan) }) { ShelfHeading(stringResource(R.string.library_folders)) }
+            }
+            items(folders, key = { it.id }) { cell(it) }
+            if (sectioned && documents.isNotEmpty()) {
+                item(key = "documents-heading", span = { GridItemSpan(maxLineSpan) }) { ShelfHeading(stringResource(R.string.library_notebooks)) }
+            }
+            items(documents, key = { it.id }) { cell(it) }
         }
     }
 }
@@ -118,6 +135,7 @@ fun ItemGrid(
 /** [selected] is null outside selection mode, -1 when not selected, else the selection order. */
 @Composable
 private fun ItemCell(item: LibraryItem, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>) {
+    if (item is Folder) return FolderCard(item, info, selected, onClick, onFavorite, actions)
     var menuOpen by remember { mutableStateOf(false) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -143,6 +161,67 @@ private fun ItemCell(item: LibraryItem, info: String, selected: Int?, onClick: (
             if (selected == null) ItemMenu(menuOpen, { menuOpen = it }, actions)
         }
         Text(info, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A folder as a soft card tinted with its color: the icon, the name and how much is inside. */
+@Composable
+private fun FolderCard(folder: Folder, info: String, selected: Int?, onClick: () -> Unit, onFavorite: (() -> Unit)?, actions: List<MenuAction>) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val tint = Color(folder.color ?: DEFAULT_FOLDER_COLOR)
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(1.15f)
+            .clip(shape)
+            .background(lerp(MaterialTheme.colorScheme.surfaceContainerHigh, tint, 0.28f))
+            .combinedClickable(onClick = onClick, onLongClick = if (selected == null) ({ menuOpen = true }) else null)
+            .padding(14.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_folder), null, tint = tint, modifier = Modifier.size(52.dp).align(Alignment.TopStart))
+        when {
+            selected != null -> SelectionMark(selected, Modifier.align(Alignment.TopEnd))
+            onFavorite != null -> FavoriteStar(folder.favorite, onFavorite, Modifier.align(Alignment.TopEnd))
+        }
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    folder.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (selected == null) ItemMenu(menuOpen, { menuOpen = it }, actions)
+            }
+            Text(info, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun ShelfHeading(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = 12.dp, bottom = 0.dp),
+    )
+}
+
+/** The last opened documents as covers on a shelf that scrolls sideways. */
+@Composable
+private fun RecentShelf(documents: List<Document>, onClick: (LibraryItem) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+        items(documents, key = { it.id }) { doc ->
+            Column(Modifier.width(112.dp).clickable { onClick(doc) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.height(150.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { ItemPreview(doc) }
+                Text(doc.displayName, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
     }
 }
 
@@ -230,7 +309,7 @@ fun ItemPreview(item: LibraryItem, modifier: Modifier = Modifier) {
 @Composable
 private fun DocumentThumbnail(doc: Document, modifier: Modifier) {
     val context = LocalContext.current
-    val coverBox = modifier.aspectRatio(Covers.RATIO, matchHeightConstraintsFirst = true).shadow(3.dp, RoundedCornerShape(2.dp))
+    val coverBox = modifier.aspectRatio(Covers.RATIO, matchHeightConstraintsFirst = true).shadow(4.dp, RoundedCornerShape(6.dp)).clip(RoundedCornerShape(6.dp))
     doc.coverImage?.let { image ->
         CoverPhoto(doc.id to image, { decodeCover(context.nxtes.library.blobFile(doc.id, image), THUMBNAIL_WIDTH_PX) }, coverBox)
         return
@@ -246,7 +325,7 @@ private fun DocumentThumbnail(doc: Document, modifier: Modifier) {
     }
     val page = modifier
         .aspectRatio(ratio, matchHeightConstraintsFirst = ratio < 0.8f)
-        .shadow(3.dp, RoundedCornerShape(2.dp))
+        .shadow(4.dp, RoundedCornerShape(6.dp)).clip(RoundedCornerShape(6.dp))
         .background(Color.White)
     val image = bitmap
     if (image == null) Box(page) else Image(image, null, contentScale = ContentScale.FillBounds, modifier = page)

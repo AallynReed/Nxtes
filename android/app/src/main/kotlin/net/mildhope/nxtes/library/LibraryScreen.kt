@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -167,18 +168,11 @@ fun LibraryScreen(
             .background(MaterialTheme.colorScheme.surface)
             .windowInsetsPadding(WindowInsets.systemBars),
     ) {
-        if (maxWidth < 600.dp) {
-            val drawer = rememberDrawerState(DrawerValue.Closed)
-            val scope = rememberCoroutineScope()
-            ModalNavigationDrawer(drawerState = drawer, drawerContent = { ModalDrawerSheet { sideMenu() } }) {
-                MainPane(library, section, query, folder, ::open, onOpenFolder, onOpenPage, onMenu = { scope.launch { drawer.open() } })
-            }
-        } else {
-            Row(Modifier.fillMaxSize()) {
-                sideMenu()
-                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                MainPane(library, section, query, folder, ::open, onOpenFolder, onOpenPage, onMenu = null)
-            }
+        val drawer = rememberDrawerState(DrawerValue.Closed)
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(section, folderId) { drawer.close() }
+        ModalNavigationDrawer(drawerState = drawer, drawerContent = { ModalDrawerSheet { sideMenu() } }) {
+            MainPane(library, section, query, { query = it }, folder, ::open, onOpenFolder, onOpenPage, onMenu = { scope.launch { drawer.open() } }, wide = maxWidth >= 600.dp)
         }
     }
 }
@@ -188,11 +182,13 @@ private fun MainPane(
     library: Library,
     section: LibrarySection,
     query: String,
+    onQuery: (String) -> Unit,
     folder: Folder?,
     onOpen: (LibraryItem) -> Unit,
     onOpenFolder: (String?) -> Unit,
     onOpenPage: (documentId: String, pageIndex: Int) -> Unit,
     onMenu: (() -> Unit)?,
+    wide: Boolean,
 ) {
     val context = LocalContext.current
     val prefs = context.nxtes.libraryPrefs
@@ -350,7 +346,7 @@ private fun MainPane(
                     }
                 }
             }
-            FilterRow(filter.takeIf { showsFolder }, { filter = it }, prefs)
+            FilterRow(filter.takeIf { showsFolder }, { filter = it }, prefs, search = { if (wide) SearchField(query, onQuery, Modifier.padding(end = 12.dp).width(260.dp).height(40.dp)) })
             if (searching) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
                     FilterChip(selected = !showContents, onClick = { searchContents = false }, label = { Text(stringResource(R.string.search_in_titles, items.size)) })
@@ -408,6 +404,8 @@ private fun MainPane(
                         }
                     },
                     modifier = Modifier.weight(1f),
+                    recents = if (showsFolder && folder == null && filter == KindFilter.ALL) library.recents().take(RECENT_SHELF) else emptyList(),
+                    sectioned = !searching,
                 )
             }
         }
@@ -553,11 +551,12 @@ private fun BarIcon(painter: Painter, label: String, tint: Color = MaterialTheme
 
 /** All / PDFs / Notes in the middle (when [filter] is shown), sort and grid/list on the right. */
 @Composable
-private fun FilterRow(filter: KindFilter?, onFilter: (KindFilter) -> Unit, prefs: LibraryPrefs) {
+private fun FilterRow(filter: KindFilter?, onFilter: (KindFilter) -> Unit, prefs: LibraryPrefs, search: @Composable () -> Unit = {}) {
     var sortOpen by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().height(44.dp)) {
-        if (filter != null) {
-            Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+    Box(Modifier.fillMaxWidth().height(52.dp)) {
+        Row(Modifier.align(Alignment.CenterStart).padding(start = 28.dp, end = 112.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            search()
+            if (filter != null) {
                 KindFilter.entries.forEach { kind ->
                     val selected = kind == filter
                     Text(
@@ -568,9 +567,13 @@ private fun FilterRow(filter: KindFilter?, onFilter: (KindFilter) -> Unit, prefs
                                 KindFilter.NOTES -> R.string.filter_notes
                             },
                         ),
-                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.clickable { onFilter(kind) }.padding(horizontal = 4.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                            .clickable { onFilter(kind) }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -671,6 +674,7 @@ private fun AddMenuItem(label: String, icon: Painter, onClick: () -> Unit) {
     }
 }
 
+private const val RECENT_SHELF = 12
 private const val SEARCH_DELAY_MS = 200L
 
 /** Runs a store change off the main thread; returns its result, or shows a toast and returns null if it fails. */
