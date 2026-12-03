@@ -9,7 +9,7 @@ use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-pub const MODEL: &str = "claude-opus-5-5";
+pub const DEFAULT_MODEL: &str = "claude-sonnet-5-5";
 const MAX_TOKENS: u32 = 16000;
 const MAX_TOOLS: usize = 64;
 const MAX_SYSTEM_CHARS: usize = 20_000;
@@ -60,7 +60,7 @@ pub async fn messages(
         }
     }
     let body = json!({
-        "model": MODEL,
+        "model": state.config.ai_model,
         "max_tokens": MAX_TOKENS,
         "stream": true,
         "system": chat.system,

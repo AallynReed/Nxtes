@@ -24,6 +24,7 @@ pub struct Config {
     /// Turns on the AI chat; it's off without one.
     pub anthropic_api_key: Option<String>,
     pub anthropic_url: String,
+    pub ai_model: String,
     /// The only accounts that may use the AI chat, by address; nobody when empty.
     pub ai_emails: Vec<String>,
     /// AI requests each user may make a day; 0 for no limit.
@@ -68,6 +69,7 @@ impl Config {
                 .unwrap_or_else(|| "https://api.anthropic.com".into())
                 .trim_end_matches('/')
                 .to_string(),
+            ai_model: var("NXTES_AI_MODEL").unwrap_or_else(|| crate::ai::DEFAULT_MODEL.into()),
             ai_emails: var("NXTES_AI_EMAILS")
                 .unwrap_or_default()
                 .split(',')
@@ -94,6 +96,7 @@ impl Config {
             assets_dir: None,
             anthropic_api_key: None,
             anthropic_url: "http://127.0.0.1:9".into(),
+            ai_model: crate::ai::DEFAULT_MODEL.into(),
             ai_emails: Vec::new(),
             ai_daily_requests: 0,
         }

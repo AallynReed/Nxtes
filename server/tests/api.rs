@@ -1026,7 +1026,7 @@ async fn ai_chat_goes_through_the_servers_key_and_daily_limit() {
         let seen = seen.lock().unwrap();
         let (key, sent) = &seen[0];
         assert_eq!(key, "sk-test");
-        assert_eq!(sent["model"], "claude-opus-5-5");
+        assert_eq!(sent["model"], "claude-sonnet-5-5");
         assert_eq!(sent["stream"], true);
         assert_eq!(sent["tools"][0]["name"], "go_to_page");
     }
