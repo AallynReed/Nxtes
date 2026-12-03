@@ -517,6 +517,21 @@
     <string name="cover_layout_label">Label</string>
     <string name="cover_layout_band">Band</string>
     <string name="cover_layout_plain">Text only</string>
+    <string name="templates_planners">Planners</string>
+    <string name="pattern_lined_wide">Wide lines</string>
+    <string name="pattern_lined_narrow">Narrow lines</string>
+    <string name="pattern_handwriting">Handwriting</string>
+    <string name="pattern_music">Music</string>
+    <string name="pattern_checklist">Checklist</string>
+    <string name="pattern_daily">Day</string>
+    <string name="pattern_weekly">Week</string>
+    <string name="pattern_monthly">Month</string>
+    <string name="paper_cream">Cream</string>
+    <string name="paper_kraft">Kraft</string>
+    <string name="paper_blush">Blush</string>
+    <string name="paper_sage">Sage</string>
+    <string name="paper_lavender">Lavender</string>
+    <string name="paper_sky">Sky</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>

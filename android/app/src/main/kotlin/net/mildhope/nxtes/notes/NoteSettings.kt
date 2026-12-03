@@ -152,7 +152,11 @@ private val CoverPickSaver = Saver<CoverPick, Any>(
 
 private enum class TemplateTab { BUILT_IN, CUSTOM }
 
-private val BASIC = listOf(Pattern.PLAIN, Pattern.LINED, Pattern.DOTTED, Pattern.GRAPH, Pattern.LEGAL, Pattern.CORNELL, Pattern.VERTICAL)
+private val BASIC = listOf(
+    Pattern.PLAIN, Pattern.LINED, Pattern.LINED_WIDE, Pattern.LINED_NARROW, Pattern.DOTTED, Pattern.GRAPH,
+    Pattern.LEGAL, Pattern.CORNELL, Pattern.VERTICAL, Pattern.HANDWRITING, Pattern.MUSIC,
+)
+private val PLANNERS = listOf(Pattern.CHECKLIST, Pattern.DAILY, Pattern.WEEKLY, Pattern.MONTHLY)
 private val COLUMNS = listOf(Pattern.COLUMNS, Pattern.COLUMNS_LINED, Pattern.COLUMNS_DOTTED, Pattern.COLUMNS_GRAPH)
 private val ITEM_SHORT = 84.dp
 private val ITEM_LONG = 119.dp
@@ -408,7 +412,7 @@ private fun TemplateOptions(choice: TemplateChoice, onChange: (TemplateChoice) -
 }
 
 private fun LazyListScope.templateSections(choice: TemplateChoice, onPick: (TemplateChoice) -> Unit) {
-    listOf(R.string.templates_basic to BASIC, R.string.templates_columns to COLUMNS).forEach { (heading, patterns) ->
+    listOf(R.string.templates_basic to BASIC, R.string.templates_planners to PLANNERS, R.string.templates_columns to COLUMNS).forEach { (heading, patterns) ->
         item(key = heading) {
             SectionHeading(stringResource(heading))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -662,12 +666,26 @@ fun patternLabel(pattern: Pattern) = when (pattern) {
     Pattern.LEGAL -> R.string.pattern_legal
     Pattern.CORNELL -> R.string.pattern_cornell
     Pattern.VERTICAL -> R.string.pattern_vertical
+    Pattern.LINED_WIDE -> R.string.pattern_lined_wide
+    Pattern.LINED_NARROW -> R.string.pattern_lined_narrow
+    Pattern.HANDWRITING -> R.string.pattern_handwriting
+    Pattern.MUSIC -> R.string.pattern_music
+    Pattern.CHECKLIST -> R.string.pattern_checklist
+    Pattern.DAILY -> R.string.pattern_daily
+    Pattern.WEEKLY -> R.string.pattern_weekly
+    Pattern.MONTHLY -> R.string.pattern_monthly
 }
 
 private fun paperLabel(paper: Paper) = when (paper) {
     Paper.WHITE -> R.string.paper_white
     Paper.YELLOW -> R.string.paper_yellow
     Paper.DARK -> R.string.paper_dark
+    Paper.CREAM -> R.string.paper_cream
+    Paper.KRAFT -> R.string.paper_kraft
+    Paper.BLUSH -> R.string.paper_blush
+    Paper.SAGE -> R.string.paper_sage
+    Paper.LAVENDER -> R.string.paper_lavender
+    Paper.SKY -> R.string.paper_sky
 }
 
 /** Asks whether a note's new template applies to new pages only or to every page. */

@@ -15,6 +15,7 @@ internal val syncJson = Json {
     encodeDefaults = true
     ignoreUnknownKeys = true
     explicitNulls = true
+    coerceInputValues = true
 }
 
 /** A folder or document as the server has it. A deleted one keeps its revision so later writes can follow it. */

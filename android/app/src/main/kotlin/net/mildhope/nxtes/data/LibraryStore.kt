@@ -27,6 +27,7 @@ class LibraryStore(
     private val json = Json {
         encodeDefaults = true
         ignoreUnknownKeys = true
+        coerceInputValues = true
     }
     private val documentsDir = File(root, "documents")
     private val foldersFile = File(root, "folders.json")

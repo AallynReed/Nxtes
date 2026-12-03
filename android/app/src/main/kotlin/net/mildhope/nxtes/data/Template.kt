@@ -4,10 +4,13 @@ import kotlinx.serialization.Serializable
 
 /** Ruling on a generated page. The COLUMNS patterns split the page in two. */
 @Serializable
-enum class Pattern { PLAIN, LINED, DOTTED, GRAPH, LEGAL, CORNELL, VERTICAL, COLUMNS, COLUMNS_LINED, COLUMNS_DOTTED, COLUMNS_GRAPH }
+enum class Pattern {
+    PLAIN, LINED, DOTTED, GRAPH, LEGAL, CORNELL, VERTICAL, COLUMNS, COLUMNS_LINED, COLUMNS_DOTTED, COLUMNS_GRAPH,
+    LINED_WIDE, LINED_NARROW, HANDWRITING, MUSIC, CHECKLIST, DAILY, WEEKLY, MONTHLY,
+}
 
 @Serializable
-enum class Paper { WHITE, YELLOW, DARK }
+enum class Paper { WHITE, YELLOW, DARK, CREAM, KRAFT, BLUSH, SAGE, LAVENDER, SKY }
 
 /** A page background that Nxtes draws itself. */
 @Serializable

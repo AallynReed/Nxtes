@@ -533,6 +533,21 @@
     <string name="cover_layout_label">Etiqueta</string>
     <string name="cover_layout_band">Faixa</string>
     <string name="cover_layout_plain">Só texto</string>
+    <string name="templates_planners">Organização</string>
+    <string name="pattern_lined_wide">Linhas largas</string>
+    <string name="pattern_lined_narrow">Linhas estreitas</string>
+    <string name="pattern_handwriting">Caligrafia</string>
+    <string name="pattern_music">Pauta</string>
+    <string name="pattern_checklist">Lista</string>
+    <string name="pattern_daily">Dia</string>
+    <string name="pattern_weekly">Semana</string>
+    <string name="pattern_monthly">Mês</string>
+    <string name="paper_cream">Creme</string>
+    <string name="paper_kraft">Kraft</string>
+    <string name="paper_blush">Rosa</string>
+    <string name="paper_sage">Sálvia</string>
+    <string name="paper_lavender">Lavanda</string>
+    <string name="paper_sky">Céu</string>
     <string name="language">Idioma</string>
     <string name="language_system">Predefinição do sistema</string>
 </resources>
