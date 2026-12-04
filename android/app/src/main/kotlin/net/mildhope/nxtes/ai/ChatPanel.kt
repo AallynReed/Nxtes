@@ -149,7 +149,7 @@ private fun Bubble(item: ChatItem) {
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
-        ChatKind.REPLY -> SelectionContainer { Text(item.text, style = MaterialTheme.typography.bodyMedium) }
+        ChatKind.REPLY -> SelectionContainer { Text(chatMarkdown(item.text), style = MaterialTheme.typography.bodyMedium) }
         ChatKind.ACTION -> Row(verticalAlignment = Alignment.CenterVertically) {
             Text("✓", color = colors.primary, style = MaterialTheme.typography.labelLarge)
             Text(item.text, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
