@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest something Nxtes should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it helps
+      description: The problem it solves, or how you'd use it.
+    validations:
+      required: true
+  - type: textarea
+    id: flexcil
+    attributes:
+      label: How Flexcil does it
+      description: If Flexcil has this, describe how it behaves. Nxtes keeps to Flexcil's behaviour so it feels familiar.
