@@ -19,12 +19,16 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import net.mildhope.nxtes.NxtesApplication
 import net.mildhope.nxtes.R
+import net.mildhope.nxtes.sync.AiChatInfo
 import net.mildhope.nxtes.sync.ApiException
 import java.io.IOException
+import java.util.UUID
 import kotlin.coroutines.coroutineContext
 
 enum class ChatKind { USER, REPLY, ACTION, PROBLEM }
@@ -75,6 +79,7 @@ class Assistant(private val app: NxtesApplication) {
                 allowed = now
                 prefs.edit().putBoolean(ALLOWED, now).apply()
                 if (!visible) open = false
+                loadChats()
             }
         }
     }
@@ -84,6 +89,11 @@ class Assistant(private val app: NxtesApplication) {
     private var job: Job? = null
 
     val signedIn get() = app.sync.account.session != null
+
+    /** The account's saved chats, newest first. */
+    val chats = mutableStateListOf<AiChatInfo>()
+    var chatId by mutableStateOf<String?>(null)
+        private set
 
     fun send(text: String) {
         if (busy || text.isBlank()) return
@@ -106,6 +116,73 @@ class Assistant(private val app: NxtesApplication) {
             } finally {
                 busy = false
                 confirm?.answer?.complete(false)
+                save()
+            }
+        }
+    }
+
+    /** Keeps the conversation on the account, so it survives restarts and other devices can open it. */
+    private fun save() {
+        val title = items.firstOrNull { it.kind == ChatKind.USER }?.text ?: return
+        if (history.isEmpty()) return
+        val id = chatId ?: UUID.randomUUID().toString().also { chatId = it }
+        val data = buildJsonObject {
+            put("history", JsonArray(history.toList()))
+            put("items", buildJsonArray {
+                items.filter { it.text.isNotBlank() }.forEach { add(buildJsonObject { put("kind", it.kind.name); put("text", it.text) }) }
+            })
+        }
+        app.scope.launch {
+            try {
+                app.sync.client.saveAiChat(id, title.take(TITLE_CHARS), data)
+                loadChats()
+            } catch (e: Exception) {
+                Log.w(TAG, "Saving the chat failed", e)
+                if (e is ApiException && e.code == "quota_exceeded" && chatId == id) items += ChatItem(ChatKind.PROBLEM, app.getString(R.string.ai_not_saved))
+            }
+        }
+    }
+
+    fun loadChats() {
+        if (!signedIn) {
+            chats.clear()
+            return
+        }
+        app.scope.launch {
+            runCatching { app.sync.client.aiChats() }
+                .onSuccess { chats.clear(); chats += it }
+                .onFailure { Log.w(TAG, "Listing chats failed", it) }
+        }
+    }
+
+    fun openChat(id: String) {
+        clear()
+        chatId = id
+        app.scope.launch {
+            try {
+                val chat = app.sync.client.aiChat(id)
+                if (chatId != id) return@launch
+                val data = chat.data.jsonObject
+                data["history"]?.jsonArray?.forEach { history += it.jsonObject }
+                data["items"]?.jsonArray?.forEach {
+                    val o = it.jsonObject
+                    val kind = runCatching { ChatKind.valueOf(o["kind"]!!.jsonPrimitive.content) }.getOrNull() ?: return@forEach
+                    items += ChatItem(kind, o["text"]?.jsonPrimitive?.content.orEmpty())
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Opening the chat failed", e)
+                if (chatId == id) items += ChatItem(ChatKind.PROBLEM, problem(e))
+            }
+        }
+    }
+
+    fun deleteChat(id: String) {
+        if (chatId == id) clear()
+        chats.removeAll { it.id == id }
+        app.scope.launch {
+            runCatching { app.sync.client.deleteAiChat(id) }.onFailure {
+                Log.w(TAG, "Deleting the chat failed", it)
+                loadChats()
             }
         }
     }
@@ -114,10 +191,12 @@ class Assistant(private val app: NxtesApplication) {
         job?.cancel()
     }
 
+    /** Starts a new chat; the old one stays saved. */
     fun clear() {
         stop()
         items.clear()
         history.clear()
+        chatId = null
     }
 
     /** Asks the user in the chat and waits for the answer. */
@@ -213,6 +292,7 @@ class Assistant(private val app: NxtesApplication) {
     private companion object {
         const val TAG = "Assistant"
         const val MAX_STEPS = 25
+        const val TITLE_CHARS = 60
         const val ALLOWED = "allowed"
         const val SHOW_ALWAYS = "show_always"
 

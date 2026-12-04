@@ -149,6 +149,15 @@ class SyncClient(
         return response
     }
 
+    suspend fun aiChats(): List<AiChatInfo> = authed("/v1/ai/chats").read<AiChatList>().chats
+
+    suspend fun aiChat(id: String): AiChat = authed("/v1/ai/chats/$id").read()
+
+    suspend fun saveAiChat(id: String, title: String, data: JsonElement) =
+        authed("/v1/ai/chats/$id", "PUT", json(AiChatSave(title, data))).check()
+
+    suspend fun deleteAiChat(id: String) = authed("/v1/ai/chats/$id", "DELETE").check()
+
     override suspend fun changes(since: Long): Changes = authed("/v1/changes?since=$since").read()
 
     override suspend fun missingBlobs(hashes: Collection<String>): List<String> =
@@ -311,6 +320,12 @@ class SyncClient(
 
     @Serializable
     private class AiAccess(val allowed: Boolean = false)
+
+    @Serializable
+    private class AiChatList(val chats: List<AiChatInfo>)
+
+    @Serializable
+    private class AiChatSave(val title: String, val data: JsonElement)
 
     @Serializable
     private class DeviceList(val devices: List<DeviceInfo>)

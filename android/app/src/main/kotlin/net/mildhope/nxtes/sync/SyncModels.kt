@@ -1,5 +1,6 @@
 package net.mildhope.nxtes.sync
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -75,3 +76,9 @@ interface SyncService {
 
 const val KIND_DOCUMENT = "document"
 const val KIND_FOLDER = "folder"
+
+@Serializable
+data class AiChatInfo(val id: String, val title: String, @SerialName("updated_at") val updatedAt: Long, val size: Long = 0)
+
+@Serializable
+class AiChat(val id: String, val title: String, @SerialName("updated_at") val updatedAt: Long, val data: JsonElement)

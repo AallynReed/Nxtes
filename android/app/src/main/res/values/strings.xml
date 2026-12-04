@@ -610,6 +610,11 @@
     <string name="ai_ask_rename">Rename "%1$s" to "%2$s"?</string>
     <string name="ai_ask_move">Move "%1$s" to "%2$s"?</string>
     <string name="ai_library">Documents</string>
+    <string name="ai_chats">Saved chats</string>
+    <string name="ai_no_chats">No saved chats yet.</string>
+    <string name="ai_chats_kept">Chats are saved on your account and count toward its storage. A chat not used for 90 days is deleted.</string>
+    <string name="ai_delete_chat">Delete chat</string>
+    <string name="ai_not_saved">This chat couldn\'t be saved: the account\'s storage is full. Delete old chats or files to free space.</string>
     <string name="ai_show_always">Always show the assistant</string>
     <string name="ai_show_always_text">Shows the assistant button even when this account hasn\'t been given access. It doesn\'t give access.</string>
     <string name="update_title">Nxtes %1$s is out</string>

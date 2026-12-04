@@ -624,6 +624,11 @@
     <string name="ai_ask_rename">Mudar o nome de "%1$s" para "%2$s"?</string>
     <string name="ai_ask_move">Mover "%1$s" para "%2$s"?</string>
     <string name="ai_library">Documentos</string>
+    <string name="ai_chats">Conversas guardadas</string>
+    <string name="ai_no_chats">Ainda não há conversas guardadas.</string>
+    <string name="ai_chats_kept">As conversas ficam guardadas na conta e contam para o seu espaço. Uma conversa sem uso durante 90 dias é apagada.</string>
+    <string name="ai_delete_chat">Apagar conversa</string>
+    <string name="ai_not_saved">Não foi possível guardar esta conversa: o espaço da conta está cheio. Apague conversas ou ficheiros antigos para libertar espaço.</string>
     <string name="ai_show_always">Mostrar sempre o assistente</string>
     <string name="ai_show_always_text">Mostra o botão do assistente mesmo quando esta conta não tem acesso. Não dá acesso.</string>
     <string name="update_title">Saiu o Nxtes %1$s</string>
