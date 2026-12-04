@@ -12,6 +12,7 @@ pub const EN: &str = r#"<p class="meta">Last updated 4 December 2026 · <a href=
 
 <h2>Assistant</h2>
 <p>The assistant is only available to accounts the server's operator has allowed. When you use it, your chat messages and the parts of your documents it reads (text, recognised handwriting and to-dos) go through the sync server to Anthropic, which runs the Claude model that writes the replies. Anthropic handles that data under its <a href="https://www.anthropic.com/legal/privacy">privacy policy</a> and commercial terms. The sync server saves each chat on your account so you can open it again; saved chats count toward your storage, you can delete them in the app at any time, and a chat not used for 90 days is deleted automatically. The server also counts how many requests each account makes a day.</p>
+<p>You can instead give the app your own API key for Anthropic, OpenAI, Google or DeepSeek. The app then sends your chat messages and the parts of documents the assistant reads straight from your device to the provider you chose, under that provider's own privacy policy, and the sync server isn't involved. The key is stored encrypted on your device and isn't backed up or synced. Chats are saved on your account when you're signed in, and otherwise only on the device.</p>
 
 <h2>Sync accounts</h2>
 <p>Sync is optional. If you create an account, the server stores:</p>
@@ -50,6 +51,7 @@ pub const PT: &str = r#"<p class="meta">Última atualização a 4 de dezembro de
 
 <h2>Assistente</h2>
 <p>O assistente só está disponível para as contas que o operador do servidor autorizou. Quando o usa, as suas mensagens e as partes dos documentos que ele lê (texto, escrita reconhecida e tarefas) passam pelo servidor de sincronização até à Anthropic, que corre o modelo Claude que escreve as respostas. A Anthropic trata esses dados segundo a sua <a href="https://www.anthropic.com/legal/privacy">política de privacidade</a> e termos comerciais. O servidor de sincronização guarda cada conversa na sua conta para a poder abrir de novo; as conversas guardadas contam para o seu espaço, pode apagá-las na app a qualquer momento, e uma conversa sem uso durante 90 dias é apagada automaticamente. O servidor também conta quantos pedidos cada conta faz por dia.</p>
+<p>Em alternativa, pode dar à app a sua própria chave de API da Anthropic, OpenAI, Google ou DeepSeek. A app envia então as suas mensagens e as partes dos documentos que o assistente lê diretamente do seu dispositivo para o fornecedor que escolheu, segundo a política de privacidade desse fornecedor, sem passar pelo servidor de sincronização. A chave fica guardada cifrada no dispositivo e não entra em cópias de segurança nem na sincronização. As conversas ficam guardadas na sua conta quando tem sessão iniciada e, caso contrário, apenas no dispositivo.</p>
 
 <h2>Contas de sincronização</h2>
 <p>A sincronização é opcional. Se criar uma conta, o servidor guarda:</p>

@@ -50,7 +50,7 @@ layout, so Flexcil users feel at home.
 - Offline Portuguese dictionary
 
 ### Viewer
-- Tabs you can drag to reorder
+- Tabs you can drag to reorder, reopened where you left off
 - Vertical or horizontal scrolling, one or two pages
 - Dark pages, read-only mode and full screen
 - Page navigator: add, reorder, rotate, duplicate, copy and move pages
@@ -71,10 +71,11 @@ layout, so Flexcil users feel at home.
 - Update notice when a new release is out
 
 ### Assistant
-- Claude beside the document: reads documents and handwriting, answers questions
+- AI beside the document: reads documents and handwriting, answers questions
 - Adds text boxes, tables, highlights and to-dos; opens documents and turns pages
 - Chats saved to your account, deleted after 90 days unused
-- Available to accounts the server's owner allows ([setup](server/README.md))
+- Use your own API key for Anthropic, OpenAI, Google or DeepSeek, straight from the device
+- Or through the sync server, for accounts its owner allows ([setup](server/README.md))
 
 ## Notes
 
