@@ -26,50 +26,64 @@
 </div>
 
 Nxtes is a free, open-source handwriting and PDF annotation app for Android tablets, with a sync
-server you can host yourself. Every feature is free, with no ads.
+server you can host yourself. Every feature is free, with no ads. Its screens follow Flexcil's
+layout, so Flexcil users feel at home.
 
-**Status:** 1.4. You can import PDFs and create notes from generated templates (or
-your own images and PDFs), organise them in folders, open several at once in tabs you can drag to
-reorder, and write on them with a stylus or finger: pens, highlighter, eraser, undo and redo, saved
-automatically, with optional stroke smoothing. The library is a shelf of recent documents, folder
-cards and sections, with light and dark modes, colour themes, many paper types and colours, and
-covers you can design with a title, subtitle or picture.
+**[Download the latest release](https://github.com/AallynReed/Nxtes/releases/latest)**
 
-The page navigator adds, reorders, turns, duplicates, copies and moves pages; bookmarks, outlines,
-covers, duplicate and merge are in too. The editing tools are in: lasso, shapes and shape
-recognition, text boxes with your own fonts, bullet points, spacing and dictation from the
-microphone, tables with cells to type in and rows and columns to add or remove, images with camera
-and crop, sticky notes, sticker packs, masking with correct rates, a laser pointer,
-handwriting-to-text conversion (on request, or by itself whenever you pause), a highlighter that
-snaps to PDF text and to handwriting, a floating scratch pad for working things out, and an offline
-Portuguese dictionary for any word you pick. Notes can be generated from a text file in the style
-of a document's first page. A study guide opens from a banner in the library, with a to-do list
-under it.
+## Features
 
-The screens follow Flexcil's layout ([UI](docs/ui.md)). The viewer scrolls down or across, page by
-page or continuously, one or two pages at a time, with dark pages, read-only mode, full screen,
-multi-finger undo and redo, annotation and search panels, and full-text search across the library.
-Recording audio while writing works too, in the background, with playback at 0.5× to 2×, replay of
-the writing in step with the sound, and tap-on-ink to hear that moment. Documents export as PDFs
-that keep their original pages (or flattened) and as pictures, images import as documents, and the
-whole library backs up to one zip. Sign in from Settings to sync the library between devices, live
-while the app is open and hourly in the background, through the official server or
-[your own](server/README.md). Exported PDFs can be shared as web links that open in any browser, and
-Flexcil backups import with their folders, pages, writing and links. The app tells you when a newer
-release is out on GitHub.
+### Library
+- Folders, sections, recent documents and full-text search
+- Notes from templates, images or PDFs; many paper types and colours
+- Custom covers with title, subtitle or picture
+- Light and dark modes, colour themes
+- Study guide and to-do list
 
-An assistant powered by Claude sits beside the document: it reads your documents and handwriting,
-answers questions, and can add text boxes, tables, highlights and to-dos, open documents and turn
-pages. It goes through the sync server, which holds the Anthropic API key, and only accounts the
-server's owner lists can use it ([setup](server/README.md)). Its button stays hidden for everyone
-else.
+### Writing
+- Pens, highlighter and eraser, with stroke smoothing
+- Lasso, shapes and shape recognition
+- Text boxes with custom fonts, bullets and dictation
+- Tables, images with camera and crop, sticky notes, stickers
+- Masking, laser pointer and a floating scratch pad
+- Handwriting to text, and a highlighter that snaps to text and handwriting
+- Offline Portuguese dictionary
 
-Handwriting is read on the device by Google's ML Kit, the one closed-source part of the app: each
-language's recognition model downloads from Google the first time it's used.
+### Viewer
+- Tabs you can drag to reorder
+- Vertical or horizontal scrolling, one or two pages
+- Dark pages, read-only mode and full screen
+- Page navigator: add, reorder, rotate, duplicate, copy and move pages
+- Bookmarks, outlines, annotation and search panels
+- Multi-finger undo and redo
 
-Signed builds of each version are attached to the [GitHub releases](https://github.com/AallynReed/Nxtes/releases).
-1.0.0 and later can't install over the 0.x debug builds: uninstall those first, then sign in or
-restore a backup to get the library back.
+### Audio
+- Record while you write, also in the background
+- Playback at 0.5× to 2×, with the writing replayed in step
+- Tap on ink to hear that moment
+
+### Sync and sharing
+- Sync between devices through the official server or [your own](server/README.md)
+- Share exported PDFs as web links
+- Export as PDF (original or flattened) or images
+- Whole-library backup to one zip
+- Import Flexcil backups with folders, pages, writing and links
+- Update notice when a new release is out
+
+### Assistant
+- Claude beside the document: reads documents and handwriting, answers questions
+- Adds text boxes, tables, highlights and to-dos; opens documents and turns pages
+- Chats saved to your account, deleted after 90 days unused
+- Available to accounts the server's owner allows ([setup](server/README.md))
+
+## Notes
+
+- Handwriting is read on the device by Google's ML Kit, the one closed-source part of the app.
+  Each language's model downloads from Google on first use.
+- 1.0.0 and later can't install over the 0.x debug builds: uninstall those first, then sign in or
+  restore a backup.
+
+## Docs
 
 - [Feature spec](docs/spec.md): what Nxtes will do
 - [Architecture and plan](docs/plan.md): how it's built, plus the milestones
