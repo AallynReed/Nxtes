@@ -83,7 +83,7 @@ class Assistant(private val app: NxtesApplication) {
 
     private fun backend(): ChatBackend {
         if (!ownKey) return ServerBackend(app.sync.client)
-        val key = keys.get(provider) ?: throw ProviderException(401, null)
+        val key = keys.get(provider) ?: throw ProviderException(NO_KEY, null)
         return backendFor(provider, key, model())
     }
 
@@ -296,6 +296,7 @@ class Assistant(private val app: NxtesApplication) {
     }
 
     private fun problem(e: Exception) = when {
+        e is ProviderException && e.status == NO_KEY -> app.getString(R.string.ai_needs_key)
         e is ProviderException && (e.status == 401 || e.status == 403) -> app.getString(R.string.ai_key_rejected, provider.label)
         e is ProviderException && e.status == 402 -> app.getString(R.string.ai_no_credit, provider.label)
         e is ProviderException && (e.status == 429 || e.status == 529 || e.status == 503) -> app.getString(R.string.ai_busy_provider, provider.label)
@@ -327,6 +328,7 @@ class Assistant(private val app: NxtesApplication) {
         const val ALLOWED = "allowed"
         const val SHOW_ALWAYS = "show_always"
         const val OWN_KEY = "own_key"
+        const val NO_KEY = -1
         const val PROVIDER = "provider"
         const val MODEL_PREFIX = "model_"
 

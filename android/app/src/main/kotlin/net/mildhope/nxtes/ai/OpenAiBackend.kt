@@ -21,7 +21,15 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * reasoning item comes back encrypted, rides along in the history and is sent again with the next turn.
  */
 class OpenAiBackend(private val key: String, private val model: String, private val base: String = "https://api.openai.com") : ChatBackend {
-    override suspend fun reply(system: String, history: List<JsonObject>, tools: JsonArray, onText: (String) -> Unit): Reply {
+    override suspend fun reply(system: String, history: List<JsonObject>, tools: JsonArray, onText: (String) -> Unit): Reply = try {
+        request(system, history, tools, onText, reasoning = true)
+    } catch (e: ProviderException) {
+        // Older models take no reasoning settings.
+        if (e.status != 400 || e.message?.contains("reasoning") != true) throw e
+        request(system, history, tools, onText, reasoning = false)
+    }
+
+    private suspend fun request(system: String, history: List<JsonObject>, tools: JsonArray, onText: (String) -> Unit, reasoning: Boolean): Reply {
         val body = buildJsonObject {
             put("model", model)
             put("instructions", system)
@@ -40,8 +48,10 @@ class OpenAiBackend(private val key: String, private val model: String, private 
             }
             put("stream", true)
             put("store", false)
-            putJsonArray("include") { add("reasoning.encrypted_content") }
-            putJsonObject("reasoning") { put("effort", "medium") }
+            if (reasoning) {
+                putJsonArray("include") { add("reasoning.encrypted_content") }
+                putJsonObject("reasoning") { put("effort", "medium") }
+            }
             put("max_output_tokens", OPENAI_MAX_TOKENS)
         }
         val request = Request.Builder().url("$base/v1/responses").header("Authorization", "Bearer $key")

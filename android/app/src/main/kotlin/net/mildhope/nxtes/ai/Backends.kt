@@ -70,6 +70,7 @@ class AnthropicBackend(
             put("system", system)
             put("messages", JsonArray(history.map { m -> JsonObject(m + ("content" to JsonArray((m["content"] as? JsonArray)?.map { it.jsonObject.withoutExtras() } ?: emptyList()))) }))
             put("tools", tools)
+            if (compatible && !thinkingThroughout(history)) put("thinking", buildJsonObject { put("type", "disabled") })
             if (!compatible) {
                 put("output_config", buildJsonObject { put("effort", "medium") })
                 put("cache_control", buildJsonObject { put("type", "ephemeral") })
@@ -95,6 +96,11 @@ class AnthropicBackend(
 }
 
 internal const val MAX_TOKENS = 16000
+
+/** Whether every earlier reply kept its thinking, which DeepSeek needs back when it thinks with tools. */
+private fun thinkingThroughout(history: List<JsonObject>) = history.filter { it.str("role") == "assistant" }.all { m ->
+    (m["content"] as? JsonArray)?.any { (it as? JsonObject)?.str("type") == "thinking" } == true
+}
 
 /** Overrides the providers' addresses, for testing against a local stand-in. */
 var providerBase: String? = null

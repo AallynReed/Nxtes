@@ -38,7 +38,8 @@ class GeminiBackend(
                             addJsonObject {
                                 put("name", tool.str("name"))
                                 put("description", tool.str("description"))
-                                put("parameters", geminiSchema(tool["input_schema"]!!))
+                                val schema = tool["input_schema"]!!.jsonObject
+                                if ((schema["properties"] as? JsonObject)?.isNotEmpty() == true) put("parameters", geminiSchema(schema))
                             }
                         }
                     }
