@@ -102,7 +102,13 @@ fun ChatPanel(assistant: Assistant, modifier: Modifier = Modifier) {
             } else Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (assistant.items.isEmpty()) {
                     Text(
-                        stringResource(if (assistant.signedIn) R.string.ai_empty else R.string.ai_signed_out),
+                        stringResource(
+                            when {
+                                assistant.ownKey && !assistant.keys.has(assistant.provider) -> R.string.ai_needs_key
+                                assistant.ownKey || assistant.signedIn -> R.string.ai_empty
+                                else -> R.string.ai_signed_out
+                            },
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.Center).padding(32.dp),

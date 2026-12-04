@@ -9,7 +9,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,7 +28,6 @@ import net.mildhope.nxtes.sync.AiChatInfo
 import net.mildhope.nxtes.sync.ApiException
 import java.io.IOException
 import java.util.UUID
-import kotlin.coroutines.coroutineContext
 
 enum class ChatKind { USER, REPLY, ACTION, PROBLEM }
 
@@ -59,7 +57,35 @@ class Assistant(private val app: NxtesApplication) {
     var showAlways by mutableStateOf(prefs.getBoolean(SHOW_ALWAYS, false))
         private set
 
-    val visible get() = allowed || showAlways
+    val keys = KeyVault(app)
+
+    init {
+        if (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) providerBase = prefs.getString("provider_base", null)
+    }
+
+    /** Talk to the provider directly with the user's own key instead of through the Nxtes server. */
+    var ownKey by mutableStateOf(prefs.getBoolean(OWN_KEY, false))
+        private set
+    var provider by mutableStateOf(runCatching { AiProvider.valueOf(prefs.getString(PROVIDER, null)!!) }.getOrDefault(AiProvider.ANTHROPIC))
+        private set
+
+    fun model(p: AiProvider = provider): String = prefs.getString("$MODEL_PREFIX${p.name}", null) ?: defaultModel(p)
+
+    fun updateConnection(own: Boolean, provider: AiProvider, model: String) {
+        ownKey = own
+        this.provider = provider
+        prefs.edit().putBoolean(OWN_KEY, own).putString(PROVIDER, provider.name).putString("$MODEL_PREFIX${provider.name}", model.trim()).apply()
+        if (!visible) open = false
+    }
+
+    val usable get() = if (ownKey) keys.has(provider) else allowed
+    val visible get() = allowed || showAlways || (ownKey && keys.has(provider))
+
+    private fun backend(): ChatBackend {
+        if (!ownKey) return ServerBackend(app.sync.client)
+        val key = keys.get(provider) ?: throw ProviderException(401, null)
+        return backendFor(provider, key, model())
+    }
 
     fun updateShowAlways(show: Boolean) {
         showAlways = show
@@ -127,6 +153,7 @@ class Assistant(private val app: NxtesApplication) {
         if (history.isEmpty()) return
         val id = chatId ?: UUID.randomUUID().toString().also { chatId = it }
         val data = buildJsonObject {
+            historyFrom?.let { put("from", it) }
             put("history", JsonArray(history.toList()))
             put("items", buildJsonArray {
                 items.filter { it.text.isNotBlank() }.forEach { add(buildJsonObject { put("kind", it.kind.name); put("text", it.text) }) }
@@ -163,6 +190,7 @@ class Assistant(private val app: NxtesApplication) {
                 val chat = store.get(id)
                 if (chatId != id) return@launch
                 val data = chat.data.jsonObject
+                historyFrom = data["from"]?.jsonPrimitive?.content ?: "SERVER"
                 data["history"]?.jsonArray?.forEach { history += it.jsonObject }
                 data["items"]?.jsonArray?.forEach {
                     val o = it.jsonObject
@@ -196,6 +224,7 @@ class Assistant(private val app: NxtesApplication) {
         stop()
         items.clear()
         history.clear()
+        historyFrom = null
         chatId = null
     }
 
@@ -245,21 +274,19 @@ class Assistant(private val app: NxtesApplication) {
         items += ChatItem(ChatKind.PROBLEM, app.getString(R.string.ai_too_many_steps))
     }
 
+    /** Which model wrote the conversation so far; another one gets it without the first one's thinking. */
+    private var historyFrom: String? = null
+
     private suspend fun request(item: ChatItem): Reply {
-        val body = buildJsonObject {
-            put("system", SYSTEM)
-            put("messages", JsonArray(history))
-            put("tools", AssistantTools.definitions)
+        val backend = backend()
+        val from = if (ownKey) "${provider.name}:${model()}" else "SERVER"
+        if (historyFrom != null && historyFrom != from) {
+            val clean = portable(history)
+            history.clear()
+            history += clean
         }
-        return app.sync.client.aiMessages(body).use { response ->
-            val stream = ChatStream { delta -> app.scope.launch { item.text += delta } }
-            val source = response.body.source()
-            while (true) {
-                coroutineContext.ensureActive()
-                stream.line(source.readUtf8Line() ?: break)
-            }
-            stream.finish()
-        }
+        historyFrom = from
+        return backend.reply(SYSTEM, history, AssistantTools.definitions) { delta -> app.scope.launch { item.text += delta } }
     }
 
     /** Forgets a turn that didn't finish, so the conversation sent next time stays whole. */
@@ -269,6 +296,10 @@ class Assistant(private val app: NxtesApplication) {
     }
 
     private fun problem(e: Exception) = when {
+        e is ProviderException && (e.status == 401 || e.status == 403) -> app.getString(R.string.ai_key_rejected, provider.label)
+        e is ProviderException && e.status == 402 -> app.getString(R.string.ai_no_credit, provider.label)
+        e is ProviderException && (e.status == 429 || e.status == 529 || e.status == 503) -> app.getString(R.string.ai_busy_provider, provider.label)
+        e is ProviderException -> app.getString(R.string.ai_failed, e.message ?: "HTTP ${e.status}")
         e is ApiException && e.code == "signed_out" -> app.getString(R.string.ai_signed_out)
         e is ApiException && e.code == "ai_not_allowed" -> app.getString(R.string.ai_not_allowed)
         e is ApiException && e.code == "ai_unavailable" -> app.getString(R.string.ai_unavailable)
@@ -295,6 +326,9 @@ class Assistant(private val app: NxtesApplication) {
         const val TITLE_CHARS = 60
         const val ALLOWED = "allowed"
         const val SHOW_ALWAYS = "show_always"
+        const val OWN_KEY = "own_key"
+        const val PROVIDER = "provider"
+        const val MODEL_PREFIX = "model_"
 
         val SYSTEM = """
             You are the assistant inside Nxtes, a note-taking and PDF study app on an Android tablet. The user studies with it, usually in European Portuguese; answer in the language they write in, with Portuguese from Portugal rather than Brazil.

@@ -176,6 +176,7 @@ fun SettingsDialog(onDismiss: () -> Unit, extra: @Composable () -> Unit = {}) {
                 LanguageSetting()
                 HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 AssistantSetting()
+                net.mildhope.nxtes.ai.OwnKeySetting()
                 HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 extra()
                 Text(stringResource(R.string.library_backup), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
