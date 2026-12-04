@@ -34,7 +34,7 @@ docker run -d -p 8080:8080 -v nxtes-data:/data -e NXTES_PUBLIC_URL=https://notes
 | `NXTES_HISTORY_DAYS` | `30` | Days earlier versions of documents and folders, and deleted ones, are kept for restoring. They count toward storage. 0 keeps none |
 | `NXTES_ANTHROPIC_API_KEY` | unset | Turns on the AI chat in the app. Requests use this key, so they're billed to its Anthropic account |
 | `NXTES_AI_MODEL` | `claude-sonnet-5-5` | Claude model the AI chat uses |
-| `NXTES_AI_EMAILS` | unset | Comma-separated addresses of the accounts that may use the AI chat; nobody else can |
+| `NXTES_AI_EMAILS` | unset | Comma-separated addresses of the accounts that may use the AI chat; nobody else can. Chats are saved per account, count toward its quota and are deleted after 90 days unused |
 | `NXTES_AI_DAILY_REQUESTS` | `300` | AI requests per account per day; each step of a reply counts. 0 means no limit |
 | `NXTES_ASSETS` | unset | Folder with the web viewer's `pdfjs/` files (`/usr/share/nxtes` in the image). Unset, shared-link pages load pdf.js from jsDelivr |
 

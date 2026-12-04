@@ -17,6 +17,8 @@ use axum::extract::DefaultBodyLimit;
 use axum::routing::{delete, get, post, put};
 use state::AppState;
 
+const AI_BODY_LIMIT: usize = 16 * 1024 * 1024;
+
 /// Every route; see docs/plan.md for the API.
 pub fn app(state: AppState) -> Router {
     let blob_limit = state.config.max_blob_bytes;
@@ -73,7 +75,18 @@ pub fn app(state: AppState) -> Router {
         .route("/s/{token}", get(shares::view))
         .route("/s/{token}/file.pdf", get(shares::file))
         .route("/v1/ai/access", get(ai::access))
-        .route("/v1/ai/messages", post(ai::messages))
+        .route(
+            "/v1/ai/messages",
+            post(ai::messages).layer(DefaultBodyLimit::max(AI_BODY_LIMIT)),
+        )
+        .route("/v1/ai/chats", get(ai::chats))
+        .route(
+            "/v1/ai/chats/{id}",
+            get(ai::chat)
+                .put(ai::save_chat)
+                .delete(ai::delete_chat)
+                .layer(DefaultBodyLimit::max(AI_BODY_LIMIT)),
+        )
         .route("/v1/library", get(sync::library))
         .route("/v1/changes", get(sync::changes))
         .route("/v1/events", get(sync::events))

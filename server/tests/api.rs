@@ -1054,3 +1054,97 @@ async fn ai_chat_goes_through_the_servers_key_and_daily_limit() {
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert_eq!(body["error"], "ai_limit");
 }
+
+#[tokio::test]
+async fn ai_chats_are_saved_per_account_count_as_storage_and_expire() {
+    let s = Server::with(|c| c.default_quota_bytes = 2000).await;
+    let a = s.signed_in("a@example.com").await;
+    let b = s.signed_in("b@example.com").await;
+    let data = json!({ "history": [{ "role": "user", "content": "Olá" }], "items": [] });
+    let (status, saved) = s
+        .call(
+            "PUT",
+            "/v1/ai/chats/chat-1",
+            Some(&a),
+            Some(json!({ "title": "Eixo cortado", "data": data })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let size = saved["size"].as_i64().unwrap();
+    assert!(size > 0);
+    assert_eq!(
+        s.call("GET", "/v1/usage", Some(&a), None).await.1["used"],
+        size
+    );
+
+    let list = s.call("GET", "/v1/ai/chats", Some(&a), None).await.1;
+    assert_eq!(list["chats"][0]["title"], "Eixo cortado");
+    assert_eq!(
+        s.call("GET", "/v1/ai/chats/chat-1", Some(&a), None).await.1["data"],
+        data
+    );
+    assert_eq!(
+        s.call("GET", "/v1/ai/chats/chat-1", Some(&b), None).await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        s.call("GET", "/v1/ai/chats", Some(&b), None).await.1["chats"],
+        json!([])
+    );
+
+    let big = json!({ "title": "Grande", "data": "x".repeat(3000) });
+    assert_eq!(
+        s.call("PUT", "/v1/ai/chats/chat-2", Some(&a), Some(big))
+            .await
+            .1["error"],
+        "quota_exceeded"
+    );
+    assert_eq!(
+        s.call(
+            "PUT",
+            "/v1/ai/chats/bad.id",
+            Some(&a),
+            Some(json!({ "title": "x", "data": {} }))
+        )
+        .await
+        .0,
+        StatusCode::BAD_REQUEST
+    );
+
+    assert_eq!(
+        s.call("DELETE", "/v1/ai/chats/chat-1", Some(&a), None)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        s.call("GET", "/v1/usage", Some(&a), None).await.1["used"],
+        0
+    );
+
+    s.call(
+        "PUT",
+        "/v1/ai/chats/old",
+        Some(&a),
+        Some(json!({ "title": "Velho", "data": {} })),
+    )
+    .await;
+    s.call(
+        "PUT",
+        "/v1/ai/chats/new",
+        Some(&a),
+        Some(json!({ "title": "Novo", "data": {} })),
+    )
+    .await;
+    sqlx::query("UPDATE ai_chats SET updated_at = 0 WHERE id = 'old'")
+        .execute(&s.state.db)
+        .await
+        .unwrap();
+    assert_eq!(
+        nxtes_server::ai::collect_old_chats(&s.state).await.unwrap(),
+        1
+    );
+    let left = s.call("GET", "/v1/ai/chats", Some(&a), None).await.1;
+    assert_eq!(left["chats"].as_array().unwrap().len(), 1);
+    assert_eq!(left["chats"][0]["id"], "new");
+}

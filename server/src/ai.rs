@@ -3,7 +3,7 @@ use crate::state::{AppState, Session};
 use crate::util::now;
 use axum::Json;
 use axum::body::Body;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::Response;
 use serde::Deserialize;
@@ -128,4 +128,115 @@ fn is_custom_tool(tool: &Value) -> bool {
         _ => false,
     };
     custom && tool["name"].is_string() && tool["input_schema"].is_object()
+}
+
+const MAX_TITLE_CHARS: usize = 200;
+pub const CHAT_DAYS: i64 = 90;
+
+#[derive(Deserialize)]
+pub struct SavedChat {
+    title: String,
+    data: Value,
+}
+
+/// The account's saved chats, newest first, without their contents.
+pub async fn chats(State(state): State<AppState>, session: Session) -> ApiResult<Json<Value>> {
+    let rows: Vec<(String, String, i64, i64)> = sqlx::query_as(
+        "SELECT id, title, updated_at, size FROM ai_chats WHERE user_id = ? ORDER BY updated_at DESC",
+    )
+    .bind(&session.user_id)
+    .fetch_all(&state.db)
+    .await?;
+    let chats: Vec<Value> = rows
+        .into_iter()
+        .map(|(id, title, updated_at, size)| json!({ "id": id, "title": title, "updated_at": updated_at, "size": size }))
+        .collect();
+    Ok(Json(json!({ "chats": chats })))
+}
+
+pub async fn chat(
+    State(state): State<AppState>,
+    session: Session,
+    Path(id): Path<String>,
+) -> ApiResult<Json<Value>> {
+    let row: Option<(String, i64, String)> =
+        sqlx::query_as("SELECT title, updated_at, data FROM ai_chats WHERE user_id = ? AND id = ?")
+            .bind(&session.user_id)
+            .bind(&id)
+            .fetch_optional(&state.db)
+            .await?;
+    let (title, updated_at, data) = row.ok_or_else(ApiError::not_found)?;
+    let data: Value = serde_json::from_str(&data).map_err(ApiError::internal)?;
+    Ok(Json(
+        json!({ "id": id, "title": title, "updated_at": updated_at, "data": data }),
+    ))
+}
+
+/// Saves a chat whole; it counts toward the account's storage.
+pub async fn save_chat(
+    State(state): State<AppState>,
+    session: Session,
+    Path(id): Path<String>,
+    Json(chat): Json<SavedChat>,
+) -> ApiResult<Json<Value>> {
+    if id.is_empty() || id.len() > 64 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
+        return Err(ApiError::bad_request("bad_id"));
+    }
+    let title: String = chat.title.trim().chars().take(MAX_TITLE_CHARS).collect();
+    let data = chat.data.to_string();
+    let size = (data.len() + title.len()) as i64;
+    let old: i64 = sqlx::query_scalar(
+        "SELECT COALESCE((SELECT size FROM ai_chats WHERE user_id = ? AND id = ?), 0)",
+    )
+    .bind(&session.user_id)
+    .bind(&id)
+    .fetch_one(&state.db)
+    .await?;
+    let room = crate::sync::quota(&state, &session.user_id).await?
+        - crate::sync::used_bytes(&state, &session.user_id).await?
+        + old;
+    if size > room {
+        return Err(ApiError::new(
+            StatusCode::INSUFFICIENT_STORAGE,
+            "quota_exceeded",
+        ));
+    }
+    let updated_at = now();
+    sqlx::query(
+        "INSERT INTO ai_chats (user_id, id, title, updated_at, data, size) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (user_id, id) DO UPDATE SET title = excluded.title, updated_at = excluded.updated_at,
+         data = excluded.data, size = excluded.size",
+    )
+    .bind(&session.user_id)
+    .bind(&id)
+    .bind(&title)
+    .bind(updated_at)
+    .bind(&data)
+    .bind(size)
+    .execute(&state.db)
+    .await?;
+    Ok(Json(json!({ "updated_at": updated_at, "size": size })))
+}
+
+pub async fn delete_chat(
+    State(state): State<AppState>,
+    session: Session,
+    Path(id): Path<String>,
+) -> ApiResult<StatusCode> {
+    sqlx::query("DELETE FROM ai_chats WHERE user_id = ? AND id = ?")
+        .bind(&session.user_id)
+        .bind(&id)
+        .execute(&state.db)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Deletes chats nobody has touched in [CHAT_DAYS] days.
+pub async fn collect_old_chats(state: &AppState) -> ApiResult<u64> {
+    Ok(sqlx::query("DELETE FROM ai_chats WHERE updated_at < ?")
+        .bind(now() - CHAT_DAYS * 86_400_000)
+        .execute(&state.db)
+        .await?
+        .rows_affected())
 }

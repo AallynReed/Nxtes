@@ -89,7 +89,7 @@ pub async fn run(state: &AppState, command: Admin) -> Result<String, String> {
         }
         Admin::ListUsers => {
             let rows: Vec<(String, bool, Option<i64>, i64)> = sqlx::query_as(
-                "SELECT u.email, u.verified, u.quota_bytes, COALESCE((SELECT SUM(size) FROM blobs b WHERE b.user_id = u.id), 0) FROM users u ORDER BY u.email",
+                "SELECT u.email, u.verified, u.quota_bytes, COALESCE((SELECT SUM(size) FROM blobs b WHERE b.user_id = u.id), 0) + COALESCE((SELECT SUM(size) FROM shares s WHERE s.user_id = u.id), 0) + COALESCE((SELECT SUM(size) FROM ai_chats c WHERE c.user_id = u.id), 0) FROM users u ORDER BY u.email",
             )
             .fetch_all(&state.db)
             .await

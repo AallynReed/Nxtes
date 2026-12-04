@@ -58,6 +58,9 @@ async fn serve(state: AppState) {
             if let Err(e) = nxtes_server::shares::collect_expired(&collector).await {
                 tracing::warn!("expired share cleanup failed: {:?}", e.body);
             }
+            if let Err(e) = nxtes_server::ai::collect_old_chats(&collector).await {
+                tracing::warn!("old AI chat cleanup failed: {:?}", e.body);
+            }
         }
     });
     axum::serve(listener, nxtes_server::app(state))
