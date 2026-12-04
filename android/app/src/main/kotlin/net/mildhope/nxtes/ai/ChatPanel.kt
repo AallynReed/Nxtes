@@ -84,7 +84,7 @@ fun ChatPanel(assistant: Assistant, modifier: Modifier = Modifier) {
                 IconButton(onClick = {
                     showChats = !showChats
                     if (showChats) assistant.loadChats()
-                }, enabled = assistant.signedIn) {
+                }) {
                     Icon(Icons.AutoMirrored.Filled.List, stringResource(R.string.ai_chats), tint = if (showChats) MaterialTheme.colorScheme.primary else LocalContentColor.current)
                 }
                 IconButton(onClick = {
@@ -173,7 +173,7 @@ private fun ChatList(assistant: Assistant, modifier: Modifier, onOpen: (String) 
     LazyColumn(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp)) {
         item {
             Text(
-                stringResource(R.string.ai_chats_kept),
+                stringResource(if (assistant.signedIn) R.string.ai_chats_kept else R.string.ai_chats_kept_device),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

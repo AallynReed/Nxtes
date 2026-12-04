@@ -627,6 +627,7 @@
     <string name="ai_chats">Conversas guardadas</string>
     <string name="ai_no_chats">Ainda não há conversas guardadas.</string>
     <string name="ai_chats_kept">As conversas ficam guardadas na conta e contam para o seu espaço. Uma conversa sem uso durante 90 dias é apagada.</string>
+    <string name="ai_chats_kept_device">As conversas ficam guardadas neste dispositivo. Inicie sessão para as guardar na conta. Uma conversa sem uso durante 90 dias é apagada.</string>
     <string name="ai_delete_chat">Apagar conversa</string>
     <string name="ai_not_saved">Não foi possível guardar esta conversa: o espaço da conta está cheio. Apague conversas ou ficheiros antigos para libertar espaço.</string>
     <string name="ai_show_always">Mostrar sempre o assistente</string>

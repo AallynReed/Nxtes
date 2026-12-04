@@ -72,6 +72,7 @@ class Assistant(private val app: NxtesApplication) {
         app.scope.launch {
             app.sync.account.state.map { it.session?.let { s -> s.server + s.userId } }.distinctUntilChanged().collect { account ->
                 clear()
+                loadChats()
                 val now = if (account == null) false else runCatching { app.sync.client.aiAccess() }.getOrElse {
                     Log.w(TAG, "Checking AI access failed", it)
                     return@collect
@@ -79,7 +80,6 @@ class Assistant(private val app: NxtesApplication) {
                 allowed = now
                 prefs.edit().putBoolean(ALLOWED, now).apply()
                 if (!visible) open = false
-                loadChats()
             }
         }
     }
@@ -134,7 +134,7 @@ class Assistant(private val app: NxtesApplication) {
         }
         app.scope.launch {
             try {
-                app.sync.client.saveAiChat(id, title.take(TITLE_CHARS), data)
+                store.save(id, title.take(TITLE_CHARS), data)
                 loadChats()
             } catch (e: Exception) {
                 Log.w(TAG, "Saving the chat failed", e)
@@ -143,13 +143,13 @@ class Assistant(private val app: NxtesApplication) {
         }
     }
 
+    private val serverChats = ServerChats(app.sync.client)
+    private val localChats = LocalChats(java.io.File(app.filesDir, "assistant-chats"))
+    private val store get() = if (signedIn) serverChats else localChats
+
     fun loadChats() {
-        if (!signedIn) {
-            chats.clear()
-            return
-        }
         app.scope.launch {
-            runCatching { app.sync.client.aiChats() }
+            runCatching { store.list() }
                 .onSuccess { chats.clear(); chats += it }
                 .onFailure { Log.w(TAG, "Listing chats failed", it) }
         }
@@ -160,7 +160,7 @@ class Assistant(private val app: NxtesApplication) {
         chatId = id
         app.scope.launch {
             try {
-                val chat = app.sync.client.aiChat(id)
+                val chat = store.get(id)
                 if (chatId != id) return@launch
                 val data = chat.data.jsonObject
                 data["history"]?.jsonArray?.forEach { history += it.jsonObject }
@@ -180,7 +180,7 @@ class Assistant(private val app: NxtesApplication) {
         if (chatId == id) clear()
         chats.removeAll { it.id == id }
         app.scope.launch {
-            runCatching { app.sync.client.deleteAiChat(id) }.onFailure {
+            runCatching { store.delete(id) }.onFailure {
                 Log.w(TAG, "Deleting the chat failed", it)
                 loadChats()
             }

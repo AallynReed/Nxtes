@@ -613,6 +613,7 @@
     <string name="ai_chats">Saved chats</string>
     <string name="ai_no_chats">No saved chats yet.</string>
     <string name="ai_chats_kept">Chats are saved on your account and count toward its storage. A chat not used for 90 days is deleted.</string>
+    <string name="ai_chats_kept_device">Chats are saved on this device. Sign in to keep them on your account instead. A chat not used for 90 days is deleted.</string>
     <string name="ai_delete_chat">Delete chat</string>
     <string name="ai_not_saved">This chat couldn\'t be saved: the account\'s storage is full. Delete old chats or files to free space.</string>
     <string name="ai_show_always">Always show the assistant</string>
