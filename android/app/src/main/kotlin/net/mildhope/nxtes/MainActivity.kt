@@ -32,6 +32,7 @@ import net.mildhope.nxtes.sync.SyncConflicts
 import net.mildhope.nxtes.ui.AppLanguage
 import net.mildhope.nxtes.ui.NxtesTheme
 import net.mildhope.nxtes.viewer.DocumentViewer
+import net.mildhope.nxtes.viewer.OpenTabs
 import net.mildhope.nxtes.viewer.ViewportState
 
 class MainActivity : ComponentActivity() {
@@ -81,8 +82,9 @@ private fun NxtesRoot(openRequests: MutableStateFlow<String?>) {
     val library by app.library.state.collectAsState()
     val openRequest by openRequests.collectAsState()
     var folderId by rememberSaveable { mutableStateOf<String?>(null) }
-    var documentId by rememberSaveable { mutableStateOf<String?>(null) }
-    var tabIds by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val openTabs = remember { OpenTabs(app) }
+    var documentId by rememberSaveable { mutableStateOf(openTabs.saved.current) }
+    var tabIds by rememberSaveable { mutableStateOf(openTabs.saved.tabs.map { it.id }) }
     val scope = rememberCoroutineScope()
     val visibleFolder = folderId?.takeIf { library.folder(it) != null && !library.isInTrash(it) }
     val openDocument = library.document(documentId)?.takeIf { it.trashedAt == null && !library.isInTrash(it.folderId) }
@@ -101,9 +103,13 @@ private fun NxtesRoot(openRequests: MutableStateFlow<String?>) {
     }
 
     val viewports = remember { mutableMapOf<String, ViewportState>() }
+    fun viewport(id: String) = viewports.getOrPut(id) { ViewportState().also { openTabs.restore(id, it) } }
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { app.sync.setForeground(true) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { app.sync.setForeground(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        app.sync.setForeground(false)
+        openTabs.save(tabIds, documentId, viewports)
+    }
     SyncConflicts()
     UpdatePrompt()
 
@@ -112,7 +118,7 @@ private fun NxtesRoot(openRequests: MutableStateFlow<String?>) {
     if (openDocument != null) {
         DocumentViewer(
             doc = openDocument,
-            viewport = viewports.getOrPut(openDocument.id) { ViewportState() },
+            viewport = viewport(openDocument.id),
             tabs = tabs.ifEmpty { listOf(openDocument) },
             onSelectTab = ::open,
             onCloseTab = { id ->
@@ -138,7 +144,7 @@ private fun NxtesRoot(openRequests: MutableStateFlow<String?>) {
             },
             onOpenDocument = { id, page ->
                 open(id)
-                viewports.getOrPut(id) { ViewportState() }.goToPage(page)
+                viewport(id).goToPage(page)
             },
             onBack = { documentId = null },
         )
@@ -150,7 +156,7 @@ private fun NxtesRoot(openRequests: MutableStateFlow<String?>) {
             onOpenDocument = ::open,
             onOpenPage = { id, page ->
                 open(id)
-                viewports.getOrPut(id) { ViewportState() }.goToPage(page)
+                viewport(id).goToPage(page)
             },
         )
     }

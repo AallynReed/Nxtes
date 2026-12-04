@@ -60,6 +60,7 @@ class ViewportState {
     }
 
     private var pendingPage: Int? = null
+    private var pendingAlong: Float? = null
 
     /** The page last jumped to, until the user scrolls away; a new layout returns to it. */
     private var anchor: Int? = null
@@ -76,6 +77,33 @@ class ViewportState {
         )
     }
 
+    /** The current page and how far down (or across) it the view's leading edge is, as a fraction of the page. */
+    fun place(): Pair<Int, Float> {
+        val i = currentPage
+        val r = pageRects.getOrNull(i) ?: return i to 0f
+        if (slotSize > 0f) return i to 0f
+        val along = if (flow.axis == ScrollAxis.VERTICAL) (-offset.y / zoom - r.top) / r.height else (-offset.x / zoom - r.left) / r.width
+        return i to along
+    }
+
+    /** Returns to a [place], now or once the layout is known. */
+    fun goToPlace(index: Int, along: Float) {
+        if (pageRects.isEmpty() || size.height <= 0f) {
+            pendingPage = index
+            pendingAlong = along
+            return
+        }
+        goToPage(index)
+        if (slotSize > 0f || along == 0f) return
+        anchor = null
+        val r = pageRects[index.coerceIn(pageRects.indices)]
+        offset = clamp(
+            if (flow.axis == ScrollAxis.VERTICAL) Offset(offset.x, -(r.top + along * r.height) * zoom)
+            else Offset(-(r.left + along * r.width) * zoom, offset.y),
+            zoom,
+        )
+    }
+
     /**
      * Scrolls to the page, or does so once the layout is known. With [focus] (a point as fractions
      * of the page) that point comes to a third of the way into the view instead of the page's start.
@@ -83,6 +111,7 @@ class ViewportState {
     fun goToPage(index: Int, focus: Offset? = null) {
         if (pageRects.isEmpty() || size.height <= 0f) {
             pendingPage = index
+            pendingAlong = null
             return
         }
         if (focus != null && slotSize == 0f) {
@@ -128,7 +157,9 @@ class ViewportState {
         }
         if (newSize.height > 0) pendingPage?.let {
             pendingPage = null
-            goToPage(it)
+            val along = pendingAlong
+            pendingAlong = null
+            if (along != null) goToPlace(it, along) else goToPage(it)
         }
     }
 
