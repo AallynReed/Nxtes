@@ -63,7 +63,9 @@ interface TextMeasure {
 /**
  * Lays notes out over copies of a styled first page. The page's text boxes, top to bottom, are the
  * title, the week or part line and a heading; ink over the heading is its highlight. Body text takes
- * the commonest text style of [samples], and terms the commonest highlighter there.
+ * the commonest text style of [samples], and terms the commonest highlighter there. A source with
+ * no text past its first page lends only its title: body, highlighters and margin come from the
+ * rest of that page.
  */
 class NotesLayout(
     private val first: PageContent,
@@ -87,6 +89,10 @@ class NotesLayout(
     private val muted: Int
     private val termMark: InkStroke?
     private val warnMark: InkStroke?
+    private val headMark: InkStroke?
+    private val onePage: Boolean
+    private val tableLine: Int
+    private val tableFill: Int?
     private val step: Float
     private val top: Float
     private val bottom = height - BOTTOM
@@ -109,16 +115,32 @@ class NotesLayout(
             used += marks.map { it.id }
             Slot(group, marks)
         }
-        extras = first.strokes.filter { it.id !in used }
-
         val texts = samples.flatMap { it.objects.filterIsInstance<TextBox>() }
-        val plain = texts.groupBy { Triple(it.font, it.size, it.color) }.maxByOrNull { it.value.size }?.value?.first()
+        onePage = texts.isEmpty() && slots.size > 1
+        val loose = first.strokes.filter { it.id !in used }
+        extras = if (onePage) loose.filter { it.pen != Pen.HIGHLIGHTER } else loose
+        val pageBoxes = slots.drop(1).flatMap { it.boxes }
+        val plain = (if (onePage) {
+            pageBoxes.groupBy { Triple(it.font, it.size, it.color) }.maxByOrNull { g -> g.value.sumOf { it.text.length } }?.value?.first()
+                ?.copy(bold = false, italic = false, underline = false, background = 0)
+        } else {
+            texts.groupBy { Triple(it.font, it.size, it.color) }.maxByOrNull { it.value.size }?.value?.first()
+        })
             ?: slots.getOrNull(2)?.boxes?.first()?.copy(bold = false, size = 12f, color = INK, background = 0)
             ?: TextBox("", "", 0f, 0f, 0f, 0f, size = 12f)
-        val marks = samples.flatMap { it.strokes }.filter { it.pen == Pen.HIGHLIGHTER }
+        val marks = if (onePage) {
+            (slots.drop(1).flatMap { it.marks } + loose).filter { it.pen == Pen.HIGHLIGHTER }
+        } else {
+            samples.flatMap { it.strokes }.filter { it.pen == Pen.HIGHLIGHTER }
+        }
         val byColor = marks.groupBy { it.color }.entries.sortedByDescending { it.value.size }
         termMark = byColor.getOrNull(0)?.value?.first() ?: slots.getOrNull(2)?.marks?.firstOrNull()
-        warnMark = byColor.getOrNull(1)?.value?.first() ?: termMark
+        // On a one-page source the rarest colour marks headings, as a section title is marked once.
+        val rare = byColor.takeIf { onePage && it.size >= 3 }?.last()?.value?.first()
+        headMark = rare ?: byColor.getOrNull(1)?.value?.first() ?: termMark
+        warnMark = if (rare != null) byColor[1].value.first() else headMark
+        val sourceTable = (listOf(first) + samples).flatMap { it.objects.filterIsInstance<Table>() }.firstOrNull()
+        tableFill = sourceTable?.fill?.takeIf { it != 0 }
 
         step = when (background?.pattern) {
             Pattern.LINED_WIDE -> 30f
@@ -129,8 +151,10 @@ class NotesLayout(
         body = single.copy(lineSpacing = step / measure.lineHeight(single), align = TextAlignment.JUSTIFIED)
         accent = termMark?.color?.let(::darken) ?: plain.color
         muted = (plain.color and 0xFFFFFF) or (MUTED_ALPHA shl 24)
+        tableLine = sourceTable?.color ?: body.color
         top = 72f
-        val margin = slots.firstOrNull()?.left?.coerceIn(SIDE, width / 4) ?: SIDE
+        val leftmost = if (onePage) pageBoxes.minOfOrNull { it.x } else slots.firstOrNull()?.left
+        val margin = leftmost?.coerceIn(SIDE, width / 4) ?: SIDE
         columns = when (background?.pattern) {
             Pattern.COLUMNS, Pattern.COLUMNS_LINED, Pattern.COLUMNS_DOTTED, Pattern.COLUMNS_GRAPH ->
                 listOf(margin to width / 2 - GUTTER, width / 2 + GUTTER to width - SIDE)
@@ -169,8 +193,16 @@ class NotesLayout(
         val titleSlot = slots.getOrNull(0)
         val weekSlot = slots.getOrNull(1)
         titleSlot?.let { slot ->
-            page.addAll(slot.boxes.map { it.copy(id = newId(), text = title ?: it.text) })
-            page.addAll(slot.marks.map { copyStroke(it, 0f, 0f, 0f) })
+            val sample = slot.boxes.first()
+            val centred = kotlin.math.abs(sample.centerX - width / 2) < width * 0.1f
+            val dx = if (title != null && centred) (measure.width(sample, sample.text) - measure.width(sample, title)) / 2 else 0f
+            page.addAll(slot.boxes.map { it.copy(id = newId(), text = title ?: it.text, x = it.x + dx) })
+            page.addAll(slot.marks.map { copyStroke(it, 0f, 0f, dx) })
+        }
+        if (onePage) {
+            cursor = titleSlot?.bottom ?: top
+            emphasised(label)
+            return
         }
         if (weekSlot != null) {
             page.addAll(weekSlot.boxes.map { box ->
@@ -218,18 +250,26 @@ class NotesLayout(
         return box
     }
 
-    private fun mark(sample: InkStroke?, box: TextBox, from: Float, to: Float) {
-        sample ?: return
+    /** A bold line with [headMark] behind it. */
+    private fun emphasised(value: String, blankBefore: Boolean = false): List<Any> {
+        val box = text(body.copy(bold = true, size = body.size * HEAD_SCALE, align = TextAlignment.LEFT), value, blankBefore = blankBefore)
+        return listOfNotNull(box, mark(headMark, box, 0f, min(measure.width(box, value), box.width)))
+    }
+
+    private fun mark(sample: InkStroke?, box: TextBox, from: Float, to: Float): InkStroke? {
+        sample ?: return null
         val baseline = box.y + measure.ascent(box)
         val mid = baseline - measure.ascent(box) * 0.35f
         val size = min(sample.size, measure.ascent(box) * 1.1f)
         val n = 8
-        page.add(InkStroke(
+        val stroke = InkStroke(
             newId(), sample.pen, sample.color, size, sample.tool, sample.noiseSeed, sample.created,
             FloatArray(n) { box.x + from - 2f + (to - from + 4f) * it / (n - 1) },
             FloatArray(n) { mid + if (it % 2 == 0) 0.4f else -0.4f },
             IntArray(n) { it * 16 },
-        ))
+        )
+        page.add(stroke)
+        return stroke
     }
 
     private fun place(block: NotesBlock) {
@@ -284,6 +324,13 @@ class NotesLayout(
 
     private fun heading(value: String) {
         pendingHeading = null
+        if (onePage) {
+            val style = body.copy(bold = true, size = body.size * HEAD_SCALE, align = TextAlignment.LEFT)
+            if (!fits(measure.height(style, value, right - left) + step * 2, boxTop(style) + step)) newPage()
+            val items = emphasised(value, blankBefore = cursor > top)
+            pendingHeading = Triple(page, items) { heading(value) }
+            return
+        }
         val slot = slots.getOrNull(2) ?: return run { text(body.copy(bold = true, size = body.size * 1.3f), value, blankBefore = true) }
         val first = slot.boxes.first()
         val oldWidth = measure.width(first, first.text)
@@ -335,7 +382,7 @@ class NotesLayout(
         val textHeights = rows.indices.map { r -> (0 until cols).maxOf { c -> measure.height(styleOf(r), cell(r, c), widths[c] - CELL_PAD * 2) } }
         val heights = textHeights.map { ceil((it + CELL_PAD * 2 - 0.5f) / step) * step }
         val hasHeader = rows.size > 1
-        val fill = if (hasHeader) termMark?.color?.let { (it and 0xFFFFFF) or 0x40000000 } ?: 0x22000000 else 0
+        val fill = if (hasHeader) tableFill ?: termMark?.color?.let { (it and 0xFFFFFF) or 0x40000000 } ?: 0x22000000 else 0
         var segTop = rule(cursor + 2f)
         val firstNeed = heights[0] + if (hasHeader) heights[1] else 0f
         if (!fits(firstNeed, segTop)) {
@@ -352,7 +399,7 @@ class NotesLayout(
             y += heights[r]
         }
         fun flush() {
-            page.add(0, Table(newId(), left, segTop, widths.toList(), seg.toList(), segCells.toList(), body.color, fill, style.size, style.font, style.color, TableBuilder.LINE_WIDTH / 2))
+            page.add(0, Table(newId(), left, segTop, widths.toList(), seg.toList(), segCells.toList(), tableLine, fill, style.size, style.font, style.color, TableBuilder.LINE_WIDTH / 2))
             segCells.clear()
         }
         if (hasHeader) addRow(0)
@@ -418,5 +465,6 @@ class NotesLayout(
         const val CALLOUT_EDGE = 0xAA
         const val CALLOUT_FILL = 0x26
         const val INK = 0xFF1C1B1F.toInt()
+        const val HEAD_SCALE = 1.15f
     }
 }
