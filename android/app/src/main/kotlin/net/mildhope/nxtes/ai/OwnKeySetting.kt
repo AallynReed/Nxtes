@@ -72,7 +72,16 @@ fun OwnKeySetting() {
         }
         Switch(checked = assistant.ownKey, onCheckedChange = { apply(it) })
     }
-    if (!assistant.ownKey) return
+    if (!assistant.ownKey) {
+        if (!assistant.allowed) return
+        Text(stringResource(R.string.ai_model), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ServerModel.entries.forEach { m ->
+                FilterChip(selected = m == assistant.serverModel, onClick = { assistant.updateServerModel(m) }, label = { Text(m.label) })
+            }
+        }
+        return
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

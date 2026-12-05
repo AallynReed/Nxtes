@@ -33,6 +33,13 @@ enum class AiProvider(val label: String, val keysUrl: String) {
     DEEPSEEK("DeepSeek", "https://platform.deepseek.com/api_keys"),
 }
 
+/** The Claude models the Nxtes server offers; Sonnet unless the user picks another. */
+enum class ServerModel(val id: String, val label: String) {
+    SONNET("claude-sonnet-5-5", "Sonnet 5.5"),
+    OPUS("claude-opus-5-5", "Opus 5.5"),
+    HAIKU("claude-haiku-5-5", "Haiku 5.5"),
+}
+
 /** A provider refused the request; [status] is its HTTP status. */
 class ProviderException(val status: Int, message: String?) : Exception(message)
 
@@ -42,9 +49,10 @@ interface ChatBackend {
 }
 
 /** Through the Nxtes server, which holds the key. */
-class ServerBackend(private val client: SyncClient) : ChatBackend {
+class ServerBackend(private val client: SyncClient, private val model: ServerModel) : ChatBackend {
     override suspend fun reply(system: String, history: List<JsonObject>, tools: JsonArray, onText: (String) -> Unit): Reply {
         val body = buildJsonObject {
+            put("model", model.id)
             put("system", system)
             put("messages", JsonArray(history))
             put("tools", tools)
@@ -85,7 +93,7 @@ class AnthropicBackend(
     suspend fun models(): List<String> {
         val request = Request.Builder().url("$base/v1/models?limit=100").headers(headers()).build()
         val json = send(request).use { Json.parseToJsonElement(it.body.string()).jsonObject }
-        return json["data"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject.str("id") }.filter { it.startsWith("claude") }
+        return json["data"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject.str("id") }.filter { it.startsWith("claude") && "fable" !in it }
     }
 
     private fun headers() = if (compatible) {

@@ -69,6 +69,15 @@ class Assistant(private val app: NxtesApplication) {
     var provider by mutableStateOf(runCatching { AiProvider.valueOf(prefs.getString(PROVIDER, null)!!) }.getOrDefault(AiProvider.ANTHROPIC))
         private set
 
+    /** The model the Nxtes server is asked for. */
+    var serverModel by mutableStateOf(runCatching { ServerModel.valueOf(prefs.getString(SERVER_MODEL, null)!!) }.getOrDefault(ServerModel.SONNET))
+        private set
+
+    fun updateServerModel(model: ServerModel) {
+        serverModel = model
+        prefs.edit().putString(SERVER_MODEL, model.name).apply()
+    }
+
     fun model(p: AiProvider = provider): String = prefs.getString("$MODEL_PREFIX${p.name}", null) ?: defaultModel(p)
 
     fun updateConnection(own: Boolean, provider: AiProvider, model: String) {
@@ -82,7 +91,7 @@ class Assistant(private val app: NxtesApplication) {
     val visible get() = allowed || showAlways || (ownKey && keys.has(provider))
 
     private fun backend(): ChatBackend {
-        if (!ownKey) return ServerBackend(app.sync.client)
+        if (!ownKey) return ServerBackend(app.sync.client, serverModel)
         val key = keys.get(provider) ?: throw ProviderException(NO_KEY, null)
         return backendFor(provider, key, model())
     }
@@ -279,7 +288,7 @@ class Assistant(private val app: NxtesApplication) {
 
     private suspend fun request(item: ChatItem): Reply {
         val backend = backend()
-        val from = if (ownKey) "${provider.name}:${model()}" else "SERVER"
+        val from = if (ownKey) "${provider.name}:${model()}" else "SERVER:${serverModel.id}"
         if (historyFrom != null && historyFrom != from) {
             val clean = portable(history)
             history.clear()
@@ -331,6 +340,7 @@ class Assistant(private val app: NxtesApplication) {
         const val NO_KEY = -1
         const val PROVIDER = "provider"
         const val MODEL_PREFIX = "model_"
+        const val SERVER_MODEL = "server_model"
 
         val SYSTEM = """
             You are the assistant inside Nxtes, a note-taking and PDF study app on an Android tablet. The user studies with it, usually in European Portuguese; answer in the language they write in, with Portuguese from Portugal rather than Brazil.
