@@ -1073,11 +1073,18 @@ async fn ai_chat_takes_one_of_the_allowed_models() {
         })
     };
     for model in ["claude-opus-5-5", "claude-haiku-5-5"] {
-        let (status, _) = s.call("POST", "/v1/ai/messages", Some(&token), Some(chat(model))).await;
+        let (status, _) = s
+            .call("POST", "/v1/ai/messages", Some(&token), Some(chat(model)))
+            .await;
         assert_eq!(status, StatusCode::OK, "{model}");
     }
     let (status, body) = s
-        .call("POST", "/v1/ai/messages", Some(&token), Some(chat("claude-fable-5-2")))
+        .call(
+            "POST",
+            "/v1/ai/messages",
+            Some(&token),
+            Some(chat("claude-fable-5-2")),
+        )
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"], "bad_model");
