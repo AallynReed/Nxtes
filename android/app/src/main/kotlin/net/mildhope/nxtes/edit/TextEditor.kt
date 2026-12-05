@@ -134,7 +134,7 @@ fun TextEditor(
     val style = TextStyle(
         color = Color(box.color),
         fontSize = with(density) { (box.size * k).toSp() },
-        fontFamily = FontFamily(typeface),
+        fontFamily = remember(typeface) { FontFamily(typeface) },
         textDecoration = if (box.underline) TextDecoration.Underline else null,
         textAlign = box.align.compose,
         letterSpacing = box.letterSpacing.em,
