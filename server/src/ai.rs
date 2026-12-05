@@ -10,6 +10,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 pub const DEFAULT_MODEL: &str = "claude-sonnet-5-5";
+/// The models the app may ask for; anything else is refused.
+pub const MODELS: [&str; 3] = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"];
+/// Claude Haiku 5.5 has no server-side fallback and must not be sent `fallbacks`.
+const NO_FALLBACK: &str = "claude-haiku-5-5";
 const MAX_TOKENS: u32 = 16000;
 const MAX_TOOLS: usize = 64;
 const MAX_SYSTEM_CHARS: usize = 20_000;
@@ -20,6 +24,8 @@ pub struct Chat {
     messages: Vec<Value>,
     #[serde(default)]
     tools: Vec<Value>,
+    #[serde(default)]
+    model: Option<String>,
 }
 
 /// Passes a chat turn to Claude with the server's key and streams the reply back as it comes.
@@ -44,6 +50,11 @@ pub async fn messages(
     {
         return Err(ApiError::bad_request("bad_chat"));
     }
+    let model = match chat.model.as_deref() {
+        None => state.config.ai_model.as_str(),
+        Some(m) if MODELS.contains(&m) => m,
+        Some(_) => return Err(ApiError::bad_request("bad_model")),
+    };
     let limit = state.config.ai_daily_requests;
     if limit > 0 {
         let day = now() / 86_400_000;
@@ -59,8 +70,8 @@ pub async fn messages(
             return Err(ApiError::forbidden("ai_limit"));
         }
     }
-    let body = json!({
-        "model": state.config.ai_model,
+    let mut body = json!({
+        "model": model,
         "max_tokens": MAX_TOKENS,
         "stream": true,
         "system": chat.system,
@@ -70,6 +81,9 @@ pub async fn messages(
         "cache_control": { "type": "ephemeral" },
         "fallbacks": "default",
     });
+    if model == NO_FALLBACK {
+        body.as_object_mut().unwrap().remove("fallbacks");
+    }
     let upstream = state
         .http
         .post(format!("{}/v1/messages", state.config.anthropic_url))

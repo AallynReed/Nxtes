@@ -1056,6 +1056,40 @@ async fn ai_chat_goes_through_the_servers_key_and_daily_limit() {
 }
 
 #[tokio::test]
+async fn ai_chat_takes_one_of_the_allowed_models() {
+    let (url, seen) = fake_claude().await;
+    let s = Server::with(|c| {
+        c.anthropic_api_key = Some("sk-test".into());
+        c.anthropic_url = url;
+        c.ai_emails = vec!["a@example.com".into()];
+    })
+    .await;
+    let token = s.signed_in("a@example.com").await;
+    let chat = |model: &str| {
+        json!({
+            "system": "Help.",
+            "messages": [{ "role": "user", "content": "Hi" }],
+            "model": model,
+        })
+    };
+    for model in ["claude-opus-5-5", "claude-haiku-5-5"] {
+        let (status, _) = s.call("POST", "/v1/ai/messages", Some(&token), Some(chat(model))).await;
+        assert_eq!(status, StatusCode::OK, "{model}");
+    }
+    let (status, body) = s
+        .call("POST", "/v1/ai/messages", Some(&token), Some(chat("claude-fable-5-2")))
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"], "bad_model");
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 2);
+    assert_eq!(seen[0].1["model"], "claude-opus-5-5");
+    assert_eq!(seen[0].1["fallbacks"], "default");
+    assert_eq!(seen[1].1["model"], "claude-haiku-5-5");
+    assert!(seen[1].1.get("fallbacks").is_none());
+}
+
+#[tokio::test]
 async fn ai_chats_are_saved_per_account_count_as_storage_and_expire() {
     let s = Server::with(|c| c.default_quota_bytes = 2000).await;
     let a = s.signed_in("a@example.com").await;
