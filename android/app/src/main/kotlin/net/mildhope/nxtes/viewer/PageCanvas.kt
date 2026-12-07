@@ -430,7 +430,7 @@ fun PageCanvas(
                 DragKind.SELECTION -> if (handle == Handle.TEXT_START || handle == Handle.TEXT_END) {
                     drag.textHandle = handle
                 } else {
-                    selection.startDrag(handle, mapper.toPage(mapper.indexOf(selection.pageId), at), selection.pageId?.let(ink::content) ?: PageContent.EMPTY)
+                    selection.startDrag(handle, mapper.toPage(mapper.indexOf(selection.pageId), at), selection.pageId?.let(ink::content) ?: PageContent.EMPTY, resources)
                 }
                 DragKind.PLACE -> Unit
                 DragKind.LASER -> {

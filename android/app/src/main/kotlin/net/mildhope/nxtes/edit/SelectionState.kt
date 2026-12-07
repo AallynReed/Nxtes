@@ -129,6 +129,9 @@ class SelectionState {
     private var dragHandle = Handle.NONE
     private var dragStart = Offset.Zero
     private var resizing: TextBox? = null
+
+    /** What a move lines up with the page's middle: the text itself rather than its box. */
+    private var seen: Box? = null
     private var stretching: Table? = null
 
     /** The text box, when that's all that's picked. */
@@ -257,7 +260,9 @@ class SelectionState {
     }
 
     /** Starts dragging [handle] from [at], in page points, on the selection in [content]. */
-    fun startDrag(handle: Handle, at: Offset, content: PageContent) {
+    fun startDrag(handle: Handle, at: Offset, content: PageContent, resources: PageResources? = null) {
+        seen = picked.of(content).objects.map { if (it is TextBox && resources != null) inked(it, resources) else Geometry.bounds(it) }
+            .reduceOrNull(Box::union) ?: bounds
         dragHandle = handle
         dragStart = at
         preview = Affine()
@@ -298,10 +303,11 @@ class SelectionState {
             Handle.BODY -> {
                 var dx = to.x - dragStart.x
                 var dy = to.y - dragStart.y
-                val upright = width > 0f && abs(box.centerX + dx - width / 2) < SNAP
-                val level = height > 0f && abs(box.centerY + dy - height / 2) < SNAP
-                if (upright) dx = width / 2 - box.centerX
-                if (level) dy = height / 2 - box.centerY
+                val middle = seen ?: box
+                val upright = width > 0f && abs(middle.centerX + dx - width / 2) < SNAP
+                val level = height > 0f && abs(middle.centerY + dy - height / 2) < SNAP
+                if (upright) dx = width / 2 - middle.centerX
+                if (level) dy = height / 2 - middle.centerY
                 centred = upright to level
                 Affine.translate(dx, dy)
             }
@@ -368,4 +374,13 @@ fun Table.fitted(resources: PageResources): Table = (0 until rows).fold(this) { 
         if (b.text.isEmpty()) 0f else PagePainter.textLayout(b, resources).height.toFloat()
     } + 2 * Table.PAD
     t.withRowHeight(row, maxOf(t.heights[row], need))
+}
+
+/** The part of an upright text box its lines cover; a turned one keeps its whole box. */
+private fun inked(box: TextBox, resources: PageResources): Box {
+    if (box.rotation != 0f || box.text.isBlank()) return Geometry.bounds(box)
+    val layout = PagePainter.textLayout(box, resources)
+    val left = (0 until layout.lineCount).minOf { layout.getLineLeft(it) }
+    val right = (0 until layout.lineCount).maxOf { layout.getLineRight(it) }
+    return Box(box.x + left, box.y, box.x + right, box.y + box.height)
 }
