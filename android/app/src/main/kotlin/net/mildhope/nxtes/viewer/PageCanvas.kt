@@ -460,7 +460,11 @@ fun PageCanvas(
                 DragKind.ERASE -> eraseAlong(drag.last, to)
                 DragKind.LASSO -> selection.lasso =
                     if (tools.lassoShape == LassoShape.RECT) listOf(selection.lasso.first(), to) else selection.lasso + to
-                DragKind.SELECTION -> if (drag.textHandle != null) moveTextHandle(to) else selection.drag(mapper.toPage(mapper.indexOf(selection.pageId), to), resources)
+                DragKind.SELECTION -> if (drag.textHandle != null) moveTextHandle(to) else {
+                    val index = mapper.indexOf(selection.pageId)
+                    val page = pages.getOrNull(index)
+                    selection.drag(mapper.toPage(index, to), resources, page?.width ?: 0f, page?.height ?: 0f)
+                }
                 DragKind.PLACE -> Unit
                 DragKind.LASER -> laser.add(to, tools.laserMode)
                 DragKind.MASK -> {
@@ -900,6 +904,14 @@ fun PageCanvas(
             drawLasso(selection.lasso, tools.lassoShape, accent)
             if (laser.visible) drawLaser(laser, tools.laserMode, Color(tools.laserColor))
             if (selection.active && selection.lasso.isEmpty()) selectionCorners()?.let { drawSelection(it, sideHandles(), accent, rotateDistance.takeIf { turns() }) }
+            val index = mapper.indexOf(selection.pageId)
+            pages.getOrNull(index)?.let { page ->
+                val (upright, level) = selection.centred
+                fun line(x0: Float, y0: Float, x1: Float, y1: Float) =
+                    drawLine(accent, mapper.toScreen(index, Offset(x0, y0)), mapper.toScreen(index, Offset(x1, y1)), 1.dp.toPx())
+                if (upright) line(page.width / 2, 0f, page.width / 2, page.height)
+                if (level) line(0f, page.height / 2, page.width, page.height / 2)
+            }
         }
         InkLayer(state, layout, pages, ink, tools, !readOnly, darkPages, pageText, onWritten) {
             drag.convert.also {

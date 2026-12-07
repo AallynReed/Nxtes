@@ -15,6 +15,7 @@ import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.ink.PageSession
 import net.mildhope.nxtes.page.PagePainter
 import net.mildhope.nxtes.page.PageResources
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -63,6 +64,10 @@ class SelectionState {
 
     /** The text box rewrapped to the width its side is being dragged to, or the table being stretched. */
     var resized by mutableStateOf<PageObject?>(null)
+        private set
+
+    /** The page's centre lines the moved selection is snapped to: up the middle, across the middle. */
+    var centred by mutableStateOf(false to false)
         private set
 
     /** The lasso being drawn, in screen pixels. */
@@ -256,12 +261,14 @@ class SelectionState {
         dragHandle = handle
         dragStart = at
         preview = Affine()
+        centred = false to false
         resized = null
         resizing = if (handle == Handle.SIDE_LEFT || handle == Handle.SIDE_RIGHT) singleText(content) else null
         stretching = if (handle.name.startsWith("SCALE_")) singleTable(content) else null
     }
 
-    fun drag(to: Offset, resources: PageResources) {
+    /** Drags to [to]; a move snaps the selection's middle onto the middle of a page [width] by [height] wide. */
+    fun drag(to: Offset, resources: PageResources, width: Float = 0f, height: Float = 0f) {
         val box = bounds ?: return
         resizing?.let { from ->
             val r = Math.toRadians(from.rotation.toDouble())
@@ -288,7 +295,16 @@ class SelectionState {
         }
         preview = when (dragHandle) {
             Handle.NONE, Handle.SIDE_LEFT, Handle.SIDE_RIGHT -> Affine()
-            Handle.BODY -> Affine.translate(to.x - dragStart.x, to.y - dragStart.y)
+            Handle.BODY -> {
+                var dx = to.x - dragStart.x
+                var dy = to.y - dragStart.y
+                val upright = width > 0f && abs(box.centerX + dx - width / 2) < SNAP
+                val level = height > 0f && abs(box.centerY + dy - height / 2) < SNAP
+                if (upright) dx = width / 2 - box.centerX
+                if (level) dy = height / 2 - box.centerY
+                centred = upright to level
+                Affine.translate(dx, dy)
+            }
             Handle.ROTATE -> {
                 val before = atan2(dragStart.y - box.centerY, dragStart.x - box.centerX)
                 val after = atan2(to.y - box.centerY, to.x - box.centerX)
@@ -310,6 +326,7 @@ class SelectionState {
         val t = preview
         val box = resized?.takeIf { it != resizing && it != stretching }
         dragHandle = Handle.NONE
+        centred = false to false
         resized = null
         resizing = null
         stretching = null
@@ -332,6 +349,9 @@ class SelectionState {
     private companion object {
         const val MIN_SCALE = 0.1f
         const val MAX_SCALE = 10f
+
+        /** Page points from a centre line at which a move snaps onto it. */
+        const val SNAP = 6f
 
         /** Page points a table cell can be squeezed to. */
         const val MIN_CELL = 12f
