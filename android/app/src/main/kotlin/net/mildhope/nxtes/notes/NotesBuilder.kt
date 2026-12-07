@@ -23,6 +23,8 @@ data class NotesSpec(
     val title: String? = null,
     /** A page pattern to use instead of the styled page's own. */
     val pattern: Pattern? = null,
+    /** Added fonts to swap in, by name: the source's text in the key's font is set in the value's. */
+    val fonts: Map<String, String> = emptyMap(),
     val parts: List<NotesPart>,
 )
 

@@ -10,8 +10,10 @@ import kotlinx.serialization.json.Json
 import net.mildhope.nxtes.data.Background
 import net.mildhope.nxtes.data.Document
 import net.mildhope.nxtes.data.LibraryStore
+import net.mildhope.nxtes.data.PageContent
 import net.mildhope.nxtes.data.Paper
 import net.mildhope.nxtes.data.PaperSize
+import net.mildhope.nxtes.data.Table
 import net.mildhope.nxtes.data.TemplateChoice
 import net.mildhope.nxtes.data.TextBox
 import net.mildhope.nxtes.page.PagePainter
@@ -52,7 +54,9 @@ class PaintMeasure(private val typeface: (String) -> Typeface) : TextMeasure {
  */
 fun LibraryStore.createNotes(context: Context, sourceId: String, uri: Uri, typeface: (documentId: String, font: String) -> Typeface): Document {
     val spec = context.contentResolver.openInputStream(uri)!!.use { json.decodeFromString<NotesSpec>(it.readBytes().decodeToString()) }
+    val swaps = spec.fonts.map { (from, to) -> font(from) to font(to) }
     val copyId = duplicate(sourceId) { spec.name ?: "$it · apontamentos" }
+    val keys = swaps.associate { (from, to) -> PageContent.FONT_BLOB + from.blob to useFont(copyId, to.blob) }
     spec.pattern?.let { pattern ->
         val page = state.value.document(copyId)!!.pages.first()
         val size = PaperSize.entries.minBy { kotlin.math.abs(it.width - minOf(page.width, page.height)) }
@@ -63,8 +67,8 @@ fun LibraryStore.createNotes(context: Context, sourceId: String, uri: Uri, typef
     val first = doc.pages.first()
     val others = doc.pages.drop(1).map { it.id }
     val layout = NotesLayout(
-        first = readPage(copyId, first.id),
-        samples = others.map { readPage(copyId, it) },
+        first = readPage(copyId, first.id).withFonts(keys),
+        samples = others.map { readPage(copyId, it).withFonts(keys) },
         width = first.width,
         height = first.height,
         background = first.background,
@@ -78,3 +82,16 @@ fun LibraryStore.createNotes(context: Context, sourceId: String, uri: Uri, typef
     if (others.isNotEmpty()) deletePages(copyId, others)
     return state.value.document(copyId)!!
 }
+
+private fun LibraryStore.font(name: String) =
+    fonts.value.find { it.name.equals(name, ignoreCase = true) } ?: throw IllegalArgumentException("No added font named $name")
+
+private fun PageContent.withFonts(keys: Map<String, String>) = if (keys.isEmpty()) this else copy(
+    objects = objects.map {
+        when (it) {
+            is TextBox -> keys[it.font]?.let { f -> it.copy(font = f) } ?: it
+            is Table -> keys[it.font]?.let { f -> it.copy(font = f) } ?: it
+            else -> it
+        }
+    },
+)
