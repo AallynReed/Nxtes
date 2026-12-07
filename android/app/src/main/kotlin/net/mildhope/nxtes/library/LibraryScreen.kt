@@ -1,6 +1,7 @@
 package net.mildhope.nxtes.library
 
 import net.mildhope.nxtes.notes.createNotes
+import net.mildhope.nxtes.notes.copyWithFont
 import androidx.compose.material3.FilterChip
 import kotlinx.coroutines.delay
 import net.mildhope.nxtes.search.ContentHit
@@ -113,6 +114,7 @@ private sealed interface LibraryDialog {
     data object EmptyTrash : LibraryDialog
     data class Export(val doc: Document) : LibraryDialog
     data class History(val item: LibraryItem) : LibraryDialog
+    data class FontCopy(val doc: Document) : LibraryDialog
 }
 
 /** The library: side menu on the left, the selected section on the right. See docs/ui.md. */
@@ -284,6 +286,7 @@ private fun MainPane(
     val settingsLabel = stringResource(R.string.cover_and_template)
     val exportLabel = stringResource(R.string.export)
     val notesLabel = stringResource(R.string.notes_from_file)
+    val fontCopyLabel = stringResource(R.string.font_copy)
     val moveLabel = stringResource(R.string.move)
     val duplicateLabel = stringResource(R.string.duplicate)
     val colorLabel = stringResource(R.string.folder_color)
@@ -423,6 +426,7 @@ private fun MainPane(
                                         notesPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                                     }
                                 },
+                                (item as? Document)?.takeIf { it.note }?.let { MenuAction(fontCopyLabel) { dialog = LibraryDialog.FontCopy(it) } },
                                 MenuAction(moveLabel) { dialog = LibraryDialog.Move(listOf(item)) },
                                 MenuAction(duplicateLabel) { duplicate(listOf(item.id)) },
                                 (item as? Folder)?.let { MenuAction(colorLabel) { dialog = LibraryDialog.Color(it) } },
@@ -481,6 +485,13 @@ private fun MainPane(
             onDismiss = { dialog = null },
         )
         is LibraryDialog.Export -> ExportDialog(d.doc, 0) { dialog = null }
+        is LibraryDialog.FontCopy -> FontCopyDialog(context.nxtes.library.fonts.collectAsState().value, { from, to ->
+            dialog = null
+            scope.launch {
+                runLibraryAction(context) { copyWithFont(d.doc.id, from.blob, to.blob, "${d.doc.title} · ${to.name}", context.nxtes.assets::typeface) }
+                    ?.let { Toast.makeText(context, resources.getString(R.string.notes_created, it.title), Toast.LENGTH_LONG).show() }
+            }
+        }, { dialog = null })
         is LibraryDialog.History -> VersionHistoryDialog(if (d.item is Folder) "folder" else "document", d.item.id) { dialog = null }
         is LibraryDialog.Settings -> {
             val doc = d.doc

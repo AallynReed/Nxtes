@@ -585,6 +585,10 @@
     <string name="table_remove_column">Apagar esta coluna</string>
     <string name="notes_from_file">Criar apontamentos neste estilo…</string>
     <string name="notes_created">Criado “%1$s”</string>
+    <string name="font_copy">Copiar com outro tipo de letra…</string>
+    <string name="font_copy_from">Trocar</string>
+    <string name="font_copy_to">Por</string>
+    <string name="font_copy_create">Criar cópia</string>
     <string name="smooth_ink">Traço suave</string>
     <string name="text_spacing">Espaçamento</string>
     <string name="spacing_words">Entre palavras</string>

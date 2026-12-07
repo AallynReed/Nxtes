@@ -45,6 +45,11 @@ import net.mildhope.nxtes.data.Document
 import net.mildhope.nxtes.data.Folder
 import net.mildhope.nxtes.data.Library
 import net.mildhope.nxtes.data.LibraryItem
+import net.mildhope.nxtes.data.FontFile
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
 
 @Composable
 fun NameDialog(title: String, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
@@ -135,6 +140,42 @@ fun MoveDialog(library: Library, items: List<LibraryItem>, onMove: (String?) -> 
             }
         },
         confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Picks an added font to replace and the one to put in its place. */
+@Composable
+fun FontCopyDialog(fonts: List<FontFile>, onConfirm: (from: FontFile, to: FontFile) -> Unit, onDismiss: () -> Unit) {
+    var from by remember { mutableStateOf<FontFile?>(null) }
+    var to by remember { mutableStateOf<FontFile?>(null) }
+    @Composable
+    fun choices(label: Int, picked: FontFile?, onPick: (FontFile) -> Unit) {
+        Text(stringResource(label), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        fonts.forEach { font ->
+            Row(
+                Modifier.fillMaxWidth().selectable(selected = font == picked, role = Role.RadioButton) { onPick(font) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = font == picked, onClick = null, modifier = Modifier.padding(8.dp))
+                Text(font.name)
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.font_copy).trimEnd('…')) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                choices(R.string.font_copy_from, from) { from = it }
+                choices(R.string.font_copy_to, to) { to = it }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(from!!, to!!) }, enabled = from != null && to != null && from != to) {
+                Text(stringResource(R.string.font_copy_create))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

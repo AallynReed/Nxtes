@@ -569,6 +569,10 @@
     <string name="table_remove_column">Delete this column</string>
     <string name="notes_from_file">Make notes in this style…</string>
     <string name="notes_created">Created “%1$s”</string>
+    <string name="font_copy">Copy in another font…</string>
+    <string name="font_copy_from">Replace</string>
+    <string name="font_copy_to">With</string>
+    <string name="font_copy_create">Create copy</string>
     <string name="smooth_ink">Smooth strokes</string>
     <string name="text_spacing">Spacing</string>
     <string name="spacing_words">Between words</string>
