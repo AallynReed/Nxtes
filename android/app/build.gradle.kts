@@ -18,8 +18,8 @@ android {
         applicationId = "net.mildhope.nxtes"
         minSdk = 29
         targetSdk = 36
-        versionCode = 30
-        versionName = "1.5.3"
+        versionCode = 31
+        versionName = "1.5.4"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
