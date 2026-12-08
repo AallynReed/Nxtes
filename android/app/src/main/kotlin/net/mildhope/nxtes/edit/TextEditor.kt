@@ -24,6 +24,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -72,6 +76,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import net.mildhope.nxtes.R
 import net.mildhope.nxtes.ui.ColorChooser
 import net.mildhope.nxtes.data.PageContent
@@ -182,6 +187,11 @@ fun TextEditor(
             StyleToggle("I", box.italic, FontWeight.Normal, FontStyle.Italic) { onChange(box.copy(italic = !box.italic)) }
             StyleToggle("U", box.underline, FontWeight.Normal, null, TextDecoration.Underline) { onChange(box.copy(underline = !box.underline)) }
             StyleToggle("•", Bullets.on(field), FontWeight.Bold, null) { type(Bullets.toggle(field)) }
+            ArrowMenu { arrow ->
+                val at = field.selection
+                type(TextFieldValue(field.text.replaceRange(at.min, at.max, arrow), TextRange(at.min + arrow.length)))
+                focus.requestFocus()
+            }
             AlignMenu(box.align) { onChange(box.copy(align = it)) }
             SpacingMenu(box, onChange)
             ColorDot(if (box.background == 0) null else Color(box.background), stringResource(R.string.text_background), allowNone = true) { onChange(box.copy(background = it)) }
@@ -260,6 +270,27 @@ private fun FontMenu(box: TextBox, onChange: (TextBox) -> Unit, onAddFont: () ->
         )
     }
 }
+
+/** Arrows to type that the keyboard lacks. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ArrowMenu(onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) { Text("→", fontSize = 22.sp) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            FlowRow(Modifier.width(300.dp).padding(horizontal = 4.dp), maxItemsInEachRow = 5) {
+                ARROWS.forEach { arrow ->
+                    TextButton(onClick = { open = false; onPick(arrow) }, modifier = Modifier.semantics { contentDescription = arrow }) {
+                        Text(arrow, fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val ARROWS = listOf("→", "←", "↑", "↓", "↔", "⤶", "⤷", "⤺", "⤻", "⤸", "⤹", "↰", "↱", "↲", "↳", "↴", "⇒", "⇐", "⇔", "↺")
 
 @Composable
 private fun AlignMenu(align: TextAlignment, onPick: (TextAlignment) -> Unit) {
