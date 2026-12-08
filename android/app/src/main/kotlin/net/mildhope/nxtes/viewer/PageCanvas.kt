@@ -489,7 +489,14 @@ fun PageCanvas(
                 DragKind.SELECTION -> if (drag.textHandle != null) {
                     drag.textHandle = null
                 } else {
-                    selection.endDrag(ink)
+                    selection.endDrag(ink) { from, middle ->
+                        val source = mapper.indexOf(from)
+                        val target = mapper.pageAt(mapper.toScreen(source, middle))
+                        pages.getOrNull(target)?.takeIf { target != source }?.let { page ->
+                            val shift = mapper.toPage(target, mapper.toScreen(source, Offset.Zero))
+                            page.id to Affine.translate(shift.x, shift.y)
+                        }
+                    }
                     if (tools.autoDeselect) selection.clear()
                 }
                 DragKind.PLACE -> Unit

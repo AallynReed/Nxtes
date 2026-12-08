@@ -326,10 +326,14 @@ class SelectionState {
         }
     }
 
-    /** Applies the dragged transform to the page. */
-    fun endDrag(session: PageSession) {
+    /**
+     * Applies the dragged transform to the page. A move whose middle ends over another page goes
+     * onto it: [landing] gives that page's id and the transform into its points, or null to stay.
+     */
+    fun endDrag(session: PageSession, landing: (pageId: String, middle: Offset) -> Pair<String, Affine>? = { _, _ -> null }) {
         val page = pageId ?: return
         val t = preview
+        val moving = dragHandle == Handle.BODY
         val box = resized?.takeIf { it != resizing && it != stretching }
         dragHandle = Handle.NONE
         centred = false to false
@@ -341,8 +345,17 @@ class SelectionState {
             return select(page, picked, session.content(page))
         }
         if (t == Affine()) return
-        session.update(page) { picked.transform(it, t) }
-        select(page, picked, session.content(page))
+        val target = bounds?.takeIf { moving }?.let { b -> t.map(b.centerX, b.centerY).let { (x, y) -> landing(page, Offset(x, y)) } }
+        if (target == null) {
+            session.update(page) { picked.transform(it, t) }
+            return select(page, picked, session.content(page))
+        }
+        val (to, into) = target
+        val moved = picked.transform(session.content(page), t)
+        val group = Any()
+        session.update(page, group) { picked.without(moved) }
+        session.update(to, group) { it + picked.of(moved).transformed(into) }
+        select(to, picked, session.content(to))
     }
 
     private fun anchor(box: Box, handle: Handle) = when (handle) {
